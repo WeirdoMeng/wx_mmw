@@ -123,20 +123,22 @@
           <image class="home-icon" src="/images/ui/search.png" mode="aspectFit" />
           <input value="{{studentQuery}}" bindinput="filterStudents" placeholder="输入学生姓名" confirm-type="search" maxlength="60" />
         </view>
-        <scroll-view class="student-list" scroll-y enhanced show-scrollbar="{{false}}">
+        <scroll-view id="home-student-list" class="student-list" scroll-y enhanced show-scrollbar="{{false}}"
+          lower-threshold="60" bindscrolltolower="onStudentListBottom">
           <button wx:for="{{filteredStudents}}" wx:key="id" class="student-row" hover-class="student-row--emphasis" data-id="{{item.id}}" bindtap="selectStudent">
             <text class="student-row__name">{{item.name}}</text>
             <text wx:if="{{item.grade}}" class="home-muted">{{item.grade}}</text>
             <image class="student-row__arrow" src="{{student && student.id === item.id ? '/images/ui/check.png' : '/images/ui/next.png'}}" mode="aspectFit" />
           </button>
           <view wx:if="{{studentListLoading && !filteredStudents.length}}" class="sheet-empty">正在加载名单</view>
-          <view wx:elif="{{!studentListError && !filteredStudents.length}}" class="sheet-empty">{{studentQuery ? '没有找到学生' : '学生列表为空'}}</view>
-          <view wx:if="{{studentListHasMore || studentListError}}" class="sheet-pagination">
-            <text wx:if="{{studentListError}}" class="sheet-error">{{studentListError}}</text>
-            <button class="mmw-button mmw-button--white" disabled="{{studentListLoading}}" loading="{{studentListLoading}}" bindtap="loadMoreStudents">
-              {{studentListError ? '重试' : '加载更多'}}
-            </button>
+          <view wx:elif="{{!studentListError && !filteredStudents.length && !studentListHasMore}}" class="sheet-empty">{{studentQuery ? '没有找到学生' : '学生列表为空'}}</view>
+          <view wx:if="{{studentListError || (studentListLoading && filteredStudents.length)}}" class="sheet-pagination">
+            <text wx:if="{{studentListError}}" class="sheet-error" aria-live="polite">{{studentListError}}</text>
+            <button wx:if="{{studentListError}}" class="mmw-button mmw-button--white"
+              disabled="{{studentListLoading}}" bindtap="loadMoreStudents">重试</button>
+            <text wx:else class="home-muted" aria-live="polite">正在加载名单…</text>
           </view>
+          <view wx:elif="{{studentListHasMore}}" id="home-student-pagination" style="height: 1px;" aria-hidden="true" />
         </scroll-view>
       </block>
       <block wx:else>

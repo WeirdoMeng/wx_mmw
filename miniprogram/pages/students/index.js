@@ -1,4 +1,5 @@
 const { request } = require('../../utils/api')
+const { fillShortList } = require('../../utils/list-pagination')
 const { formatGrade, validPhone } = require('../profile/fields')
 
 const PAGE_SIZE = 15
@@ -102,7 +103,11 @@ Page({
       if (relevant()) this.setData({ [first ? 'error' : 'studentsMoreError']: error.message })
       return false
     } finally {
-      if (relevant()) this.setData(first ? { loading: false } : { studentsMoreLoading: false })
+      if (relevant()) this.setData(first ? { loading: false } : { studentsMoreLoading: false }, () => {
+        fillShortList(this, {
+          edge: '#students-pagination', canLoad: () => relevant() && this.canAutoLoadStudents(), load: () => this.onReachBottom(),
+        })
+      })
     }
   },
 
@@ -113,6 +118,15 @@ Page({
     this._loadId = (this._loadId || 0) + 1
     this.setData({ query, loading: true, error: '', students: [], studentsHasMore: false, studentsMoreError: '' })
     this._searchTimer = setTimeout(() => this.loadStudents(), 220)
+  },
+
+  canAutoLoadStudents() {
+    const { activeId, loading, error, studentsMoreLoading, studentsHasMore, studentsMoreError } = this.data
+    return this._loadId && studentsHasMore && !activeId && !loading && !error && !studentsMoreLoading && !studentsMoreError
+  },
+
+  onReachBottom() {
+    if (this.canAutoLoadStudents()) return this.onLoadMoreStudents()
   },
 
   onLoadMoreStudents() {
@@ -160,7 +174,12 @@ Page({
     } catch (error) {
       if (relevant()) this.setData({ [first ? 'detailError' : 'parentsMoreError']: error.message })
     } finally {
-      if (relevant()) this.setData(first ? { detailLoading: false } : { parentsMoreLoading: false })
+      if (relevant()) this.setData(first ? { detailLoading: false } : { parentsMoreLoading: false }, () => {
+        fillShortList(this, {
+          edge: '#parents-pagination', scroller: '#parents-scroll',
+          canLoad: () => relevant() && this.canAutoLoadParents(), load: () => this.onParentsReachBottom(),
+        })
+      })
     }
   },
 
@@ -168,6 +187,15 @@ Page({
     if (this.data.activeId && !this.data.detailLoading) {
       return this.loadStudentDetails({ id: this.data.activeId, name: this.data.activeName })
     }
+  },
+
+  canAutoLoadParents() {
+    const { activeId, detailLoading, detailError, parentsHasMore, parentsMoreLoading, parentsMoreError } = this.data
+    return this._studentRequest && activeId && parentsHasMore && !detailLoading && !detailError && !parentsMoreLoading && !parentsMoreError
+  },
+
+  onParentsReachBottom() {
+    if (this.canAutoLoadParents()) return this.onLoadMoreParents()
   },
 
   onLoadMoreParents() {

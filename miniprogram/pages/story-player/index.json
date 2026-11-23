@@ -1,0 +1,4 @@
+{
+  "navigationBarTitleText": "故事播放",
+  "usingComponents": { "story-library": "/components/story-library/index" }
+}

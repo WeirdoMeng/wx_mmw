@@ -1,7 +1,6 @@
 const { request } = require('../../utils/api')
 const { canUseTools, getNavigationInsets, goHome, syncTab } = require('../../utils/navigation')
 const { isToolKey, toolPresentation } = require('../../utils/tool-registry')
-const { shouldPlayToolAd, startToolAd } = require('../../utils/tool-rewarded-ad')
 
 const TOOLS_TAB_ID = 3
 
@@ -38,15 +37,12 @@ Page({
 
   onHide() {
     this._hidden = true
-    this._visibilityVersion = (this._visibilityVersion || 0) + 1
     this._loadId = 0
-    if (!this._cancelToolAd) this._openingTool = null
+    this._openingTool = null
   },
 
   onUnload() {
     this.onHide()
-    this._openingTool = null
-    this._cancelToolAd?.()
   },
 
   async onPullDownRefresh() {
@@ -143,18 +139,16 @@ Page({
     const tap = {}
     this._openingTool = tap
     const scope = app.getRequestScope()
-    const visibility = this._visibilityVersion
-    const sameScope = () => {
+    const canOpen = () => {
       const latest = app.globalData.session
       const nextScope = app.getRequestScope()
-      return this._openingTool === tap && canUseTools(latest) && latest.role === session.role
+      return !this._hidden && this._openingTool === tap && canUseTools(latest) && latest.role === session.role
         && scope.id === nextScope.id && scope.revision === nextScope.revision
     }
-    const canStart = () => !this._hidden && visibility === this._visibilityVersion && sameScope()
 
     try {
       const { enabled, categories } = await request('listTools')
-      if (!canStart()) return
+      if (!canOpen()) return
       if (enabled !== true) {
         this.leaveCatalog(app.setSession({ ...app.globalData.session, toolsEnabled: false }))
         return
@@ -162,38 +156,24 @@ Page({
       if (!Array.isArray(categories) || categories.some(category => !Array.isArray(category?.tools))) {
         throw new Error('工具目录暂时无法读取，请重试。')
       }
-      const tool = categories.find(category => category.id === categoryId)?.tools.find(item => item.key === key)
-      if (!tool) {
+      if (!categories.find(category => category.id === categoryId)?.tools.some(item => item.key === key)) {
         this.setData({ categories: catalogView(categories) })
         wx.showToast({ title: '这个工具当前不可用', icon: 'none' })
         return
       }
 
-      let adShown = false
-      if (typeof wx.createRewardedVideoAd === 'function' && shouldPlayToolAd(tool, session.role)) {
-        const ad = startToolAd(canStart)
-        this._cancelToolAd = ad.cancel
-        adShown = await ad.done
-      }
-      // 微信原生广告覆盖时可能触发页面隐藏。关闭后只继续当前页面的操作。
-      const pages = adShown && typeof getCurrentPages === 'function' ? getCurrentPages() : []
-      if (!(canStart() || (sameScope() && pages[pages.length - 1] === this))) return
-
       const url = '/pages/tool/index?key=' + encodeURIComponent(key) + '&org=' + encodeURIComponent(scope.id)
         + '&categoryId=' + encodeURIComponent(categoryId)
       await new Promise(complete => wx.navigateTo({ url, complete }))
     } catch (error) {
-      if (!canStart()) return
+      if (!canOpen()) return
       if (['NOT_BOUND', 'FORBIDDEN', 'ORG_CHANGED'].includes(error.code)) {
         this.leaveCatalog(app.globalData.session)
         return
       }
       wx.showToast({ title: error.message || '暂时无法打开工具', icon: 'none' })
     } finally {
-      if (this._openingTool === tap) {
-        this._openingTool = null
-        this._cancelToolAd = null
-      }
+      if (this._openingTool === tap) this._openingTool = null
     }
   },
 })

@@ -1,0 +1,80 @@
+<view class="sudoku">
+  <view class="sudoku-card">
+    <view class="sudoku-settings">
+      <view class="sudoku-field">
+        <text class="sudoku-label">难度</text>
+        <picker mode="selector" range="{{difficulties}}" value="{{difficultyIndex}}" bindchange="chooseDifficulty"
+          disabled="{{generating || exporting}}" aria-label="数独难度">
+          <view class="sudoku-select">
+            <text>{{difficulties[difficultyIndex]}}</text>
+            <image src="/images/ui/expand.png" mode="aspectFit" aria-hidden="true" />
+          </view>
+        </picker>
+      </view>
+      <view class="sudoku-field">
+        <text class="sudoku-label">题目数量</text>
+        <picker mode="selector" range="{{puzzleCounts}}" value="{{countIndex}}" bindchange="chooseCount"
+          disabled="{{generating || exporting}}" aria-label="数独题目数量">
+          <view class="sudoku-select">
+            <text>{{puzzleCounts[countIndex]}}</text>
+            <image src="/images/ui/expand.png" mode="aspectFit" aria-hidden="true" />
+          </view>
+        </picker>
+      </view>
+    </view>
+    <button class="sudoku-button sudoku-primary" bindtap="requestGenerate" loading="{{generating}}"
+      disabled="{{generating || exporting}}">生成数独</button>
+    <text wx:if="{{error}}" class="sudoku-error" aria-live="polite">{{error}}</text>
+  </view>
+
+  <view wx:if="{{totalPuzzles}}" class="sudoku-card">
+    <view class="sudoku-heading">
+      <text class="sudoku-title" aria-role="heading">在线练习</text>
+      <text class="sudoku-muted">{{puzzleDifficulty}} · 9 × 9</text>
+    </view>
+    <text class="sudoku-muted">每行、每列和每个 3×3 宫内填入 1 至 9，数字不能重复。</text>
+    <view wx:if="{{totalPuzzles > 1}}" class="sudoku-navigation">
+      <button class="sudoku-button" bindtap="movePuzzle" data-direction="-1" disabled="{{activePuzzle === 0}}">上一题</button>
+      <text class="sudoku-position" aria-live="polite">{{activePuzzle + 1}} / {{totalPuzzles}}</text>
+      <button class="sudoku-button" bindtap="movePuzzle" data-direction="1" disabled="{{activePuzzle + 1 === totalPuzzles}}">下一题</button>
+    </view>
+
+    <view class="sudoku-board" aria-label="数独盘面">
+      <button wx:for="{{board}}" wx:key="index" type="default" hover-class="none"
+        class="sudoku-cell {{item.given ? 'sudoku-cell--given' : ''}} {{item.peer ? 'sudoku-cell--peer' : ''}} {{item.rowDivider ? 'sudoku-cell--block-top' : ''}} {{item.columnDivider ? 'sudoku-cell--block-left' : ''}} {{selectedCell === item.index && !showingAnswer ? 'sudoku-cell--selected' : ''}} {{item.conflict ? 'sudoku-cell--conflict' : ''}}"
+        data-index="{{item.index}}" bindtap="selectCell" aria-label="{{item.label}}"
+        aria-pressed="{{selectedCell === item.index && !showingAnswer}}">{{item.value}}</button>
+    </view>
+
+    <text wx:if="{{showingAnswer}}" class="sudoku-muted" aria-live="polite">正在查看参考答案。</text>
+    <text wx:elif="{{solved}}" class="sudoku-success" aria-live="polite">完成了，所有数字都正确。</text>
+    <text wx:elif="{{!canFill}}" class="sudoku-muted" aria-live="polite">点选空格，再选择数字。</text>
+
+    <view wx:if="{{!showingAnswer}}" class="sudoku-keypad" aria-label="选择要填入的数字">
+      <button wx:for="{{digitKeys}}" wx:key="*this" class="sudoku-button sudoku-digit" data-digit="{{item}}"
+        bindtap="fillCell" disabled="{{!canFill}}" aria-label="填入 {{item}}">{{item}}</button>
+      <button class="sudoku-button" data-digit="0" bindtap="fillCell"
+        disabled="{{!canFill || !board[selectedCell].value}}" aria-label="擦除选中格">擦除</button>
+    </view>
+
+    <view class="sudoku-actions">
+      <button class="sudoku-button" bindtap="clearPuzzle" disabled="{{!hasEntries || showingAnswer}}">清空填入</button>
+      <button class="sudoku-button sudoku-answer" bindtap="toggleAnswer" aria-pressed="{{showingAnswer}}">
+        {{showingAnswer ? '收起答案' : '查看答案'}}
+      </button>
+    </view>
+  </view>
+
+  <view wx:if="{{pdfDocumentId}}" class="sudoku-card">
+    <text class="sudoku-title" aria-role="heading">数独题纸 PDF 预览</text>
+    <view class="sudoku-option">
+      <text class="sudoku-label">附参考答案</text>
+      <switch checked="{{includeKey}}" bindchange="changeIncludeKey" disabled="{{generating || exporting}}"
+        color="#205a40" aria-label="导出时附参考答案" />
+    </view>
+    <button class="sudoku-button sudoku-export" bindtap="exportPdf" loading="{{exporting}}"
+      disabled="{{generating || exporting}}">导出 A4 PDF</button>
+    <text wx:if="{{exportError}}" class="sudoku-error" aria-live="polite">{{exportError}}</text>
+    <pdf-page-preview document-id="{{pdfDocumentId}}" />
+  </view>
+</view>

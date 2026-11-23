@@ -13,7 +13,7 @@
       <text class="review-count" aria-live="polite">{{total}} 条申请</text>
     </view>
 
-    <view wx:if="{{!items.length}}" class="review-message mmw-surface"><text>暂无登记申请</text></view>
+    <view wx:if="{{!items.length && !hasMore}}" class="review-message mmw-surface"><text>暂无登记申请</text></view>
     <button wx:for="{{items}}" wx:key="id" class="review-card mmw-surface" data-id="{{item.id}}"
       bindtap="openReview" hover-class="review-pressed" aria-label="{{item.typeLabel}}，{{item.name}}，{{item.statusLabel}}">
       <view class="review-card-top">
@@ -30,12 +30,13 @@
         </view>
       </view>
     </button>
-    <view wx:if="{{hasMore}}" class="review-pagination">
+    <view wx:if="{{loadingMore || moreError}}" class="review-pagination">
       <text wx:if="{{moreError}}" class="review-error" aria-live="polite">{{moreError}}</text>
-      <button class="mmw-button mmw-button--white" bindtap="loadMoreRequests" loading="{{loadingMore}}" disabled="{{loadingMore || active}}">
-        {{moreError ? '重试加载' : '加载更多申请'}}
-      </button>
+      <button wx:if="{{moreError}}" class="mmw-button mmw-button--white" bindtap="loadMoreRequests"
+        disabled="{{loadingMore || active}}">重试加载</button>
+      <text wx:else class="review-hint" aria-live="polite">正在加载申请…</text>
     </view>
+    <view wx:elif="{{hasMore}}" id="review-pagination" style="height: 1px;" aria-hidden="true" />
   </block>
 </view>
 
@@ -53,7 +54,8 @@
       </button>
     </view>
 
-    <scroll-view class="review-sheet-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <scroll-view id="review-options-scroll" class="review-sheet-scroll" scroll-y enhanced show-scrollbar="{{false}}"
+      lower-threshold="60" bindscrolltolower="moreOptions">
       <view class="review-sheet-body">
         <view class="review-facts">
           <view wx:for="{{active.facts}}" wx:key="label" class="review-fact">
@@ -96,13 +98,14 @@
                 <text wx:if="{{item.meta}}" class="review-hint">{{item.meta}}</text>
               </button>
               <text wx:if="{{optionsLoading && !options.length}}" class="review-hint" aria-live="polite">正在查询档案</text>
-              <text wx:elif="{{!options.length && !optionsError}}" class="review-hint">暂无符合条件的档案</text>
+              <text wx:elif="{{!options.length && !optionsError && !optionsHasMore}}" class="review-hint">暂无符合条件的档案</text>
             </view>
-            <view wx:if="{{optionsError || optionsHasMore}}" class="review-pagination">
+            <view wx:if="{{optionsError || (optionsLoading && options.length)}}" class="review-pagination">
               <text wx:if="{{optionsError}}" class="review-error" aria-live="polite">{{optionsError}}</text>
               <button wx:if="{{optionsError}}" class="mmw-button mmw-button--white" bindtap="retryOptions" disabled="{{saving || optionsLoading}}">重试查询</button>
-              <button wx:else class="mmw-button mmw-button--white" bindtap="moreOptions" loading="{{optionsLoading}}" disabled="{{saving || optionsLoading}}">加载更多档案</button>
+              <text wx:else class="review-hint" aria-live="polite">正在查询档案…</text>
             </view>
+            <view wx:elif="{{optionsHasMore}}" id="review-options-pagination" style="height: 1px;" aria-hidden="true" />
           </view>
         </block>
       </view>

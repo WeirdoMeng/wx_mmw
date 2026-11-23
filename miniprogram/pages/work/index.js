@@ -1,4 +1,5 @@
 const {request} = require('../../utils/api')
+const {fillShortList} = require('../../utils/list-pagination')
 const {getNavigationInsets} = require('../../utils/navigation')
 const {parseDate, dateLabel} = require('../../components/mmw-calendar/date')
 
@@ -127,7 +128,7 @@ Page({
         hasMore: work && day.hasMore === true,
         feedback: work ? null : day.feedback || null,
         loading: false,
-      })
+      }, () => this.fillAssignments(sequence))
     } catch (error) {
       if (stale()) return
       const unauthorized = accessDenied(error)
@@ -139,6 +140,22 @@ Page({
         retryable: !unauthorized,
       })
     }
+  },
+
+  canAutoLoadAssignments() {
+    const {kind, loading, loadingMore, previewing, hasMore, error, moreError} = this.data
+    return kind === 'work' && !this._disposed && this._studentId && hasMore && !loading && !loadingMore && !previewing && !error && !moreError
+  },
+
+  fillAssignments(sequence) {
+    fillShortList(this, {
+      edge: '#work-pagination', canLoad: () => sequence === this._sequence && this.canAutoLoadAssignments(),
+      load: () => this.onReachBottom(),
+    })
+  },
+
+  onReachBottom() {
+    if (this.canAutoLoadAssignments()) return this.loadMoreAssignments()
   },
 
   async loadMoreAssignments() {
@@ -168,10 +185,10 @@ Page({
         this._studentId = ''
         this.setData({error: changed ? error.message : NO_ACCESS, retryable: changed, studentName: '', assignments: [], hasMore: false})
       } else {
-        this.setData({moreError: error.message || '加载更多失败，请重试。'})
+        this.setData({moreError: error.message || '后续作业加载失败，请重试。'})
       }
     } finally {
-      if (current()) this.setData({loadingMore: false})
+      if (current()) this.setData({loadingMore: false}, () => this.fillAssignments(sequence))
     }
   },
 

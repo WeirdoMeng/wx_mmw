@@ -1,4 +1,5 @@
 {
   "navigationBarTitleText": "审核",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "onReachBottomDistance": 80
 }

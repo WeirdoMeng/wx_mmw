@@ -1,0 +1,27 @@
+.story-player-shell {
+  padding: 24rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
+}
+
+.story-player-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18rpx;
+  max-width: 600px;
+  margin: auto;
+  padding: 28rpx;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+.story-player-back {
+  min-height: 44px;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--accent-dark);
+  font-size: 14px;
+}

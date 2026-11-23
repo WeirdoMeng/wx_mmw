@@ -1,5 +1,6 @@
 const { mealExpenseRequest, uploadMealExpenseProof, loadMealExpenseProof, openMealExpenseWorkbook } = require('../../utils/meal-expense-api')
 const { choosePhotos } = require('../../utils/photo-picker')
+const { fillShortList } = require('../../utils/list-pagination')
 const { parseDate } = require('../../components/mmw-calendar/date')
 const { cents, decimal, money, today, query } = require('../finance/model')
 
@@ -183,7 +184,15 @@ Page({
   },
 
   onListRetry() { return this.loadList(this._retryAppend) },
-  onMore() { return this.loadList(true) },
+
+  canAutoLoadExpenses() {
+    const { hasMore, loading, listError, panel } = this.data
+    return this.current() && hasMore && !loading && !listError && !panel
+  },
+
+  onReachBottom() {
+    if (this.canAutoLoadExpenses()) return this.loadList(true)
+  },
 
   async loadList(append = false) {
     if (!this.current() || (append && (this.data.loading || !this.data.hasMore))) return
@@ -196,8 +205,13 @@ Page({
       if (!this.current(scope) || ticket !== this._listTicket) return
       const items = result.items.map(expenseView)
       this.setData({
-        items: append ? [...this.data.items, ...items] : items,
+        items: append ? [...new Map([...this.data.items, ...items].map(item => [item.id, item])).values()] : items,
         summary: summaryView(result.summary), page: result.page, hasMore: result.hasMore, loading: false,
+      }, () => {
+        fillShortList(this, {
+          edge: '#expense-pagination', canLoad: () => ticket === this._listTicket && this.canAutoLoadExpenses(),
+          load: () => this.onReachBottom(),
+        })
       })
     } catch (error) {
       if (!this.current(scope) || ticket !== this._listTicket) return

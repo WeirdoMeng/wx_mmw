@@ -1,3 +1,4 @@
 {
-  "navigationBarTitleText": "我的学生"
+  "navigationBarTitleText": "我的学生",
+  "onReachBottomDistance": 80
 }

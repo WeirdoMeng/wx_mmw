@@ -2,6 +2,9 @@
   "navigationBarTitleText": "实用工具",
   "usingComponents": {
     "arithmetic-worksheet": "/components/arithmetic-worksheet/index",
-    "writing-worksheet": "/components/writing-worksheet/index"
+    "writing-worksheet": "/components/writing-worksheet/index",
+    "pinyin-practice": "/components/pinyin-practice/index",
+    "sudoku-worksheet": "/components/sudoku-worksheet/index",
+    "story-library": "/components/story-library/index"
   }
 }

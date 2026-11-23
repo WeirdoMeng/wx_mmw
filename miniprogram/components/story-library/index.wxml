@@ -1,0 +1,96 @@
+<view class="story-library">
+  <block wx:if="{{!playerOnly}}">
+    <view class="story-search">
+      <view class="story-search-field">
+        <image src="/images/ui/search.png" mode="aspectFit" aria-hidden="true" />
+        <input type="text" value="{{searchText}}" maxlength="80" placeholder="搜索故事" confirm-type="search"
+          aria-label="搜索故事" bindinput="inputSearch" bindconfirm="search" />
+        <button wx:if="{{searchText}}" class="story-clear" aria-label="清空搜索" bindtap="clearSearch">
+          <image src="/images/ui/close.png" mode="aspectFit" aria-hidden="true" />
+        </button>
+      </view>
+      <button class="story-button story-search-button" bindtap="search">搜索</button>
+    </view>
+
+    <view wx:if="{{page}}" class="story-results" aria-live="polite">
+      <text>{{keyword ? '搜索结果' : '全部故事'}}</text><text>共 {{total}} 篇</text>
+    </view>
+    <view wx:if="{{loading}}" class="story-notice" aria-live="polite">正在加载故事…</view>
+    <view wx:if="{{stories.length}}" class="story-grid">
+      <button wx:for="{{stories}}" wx:key="id" class="story-card"
+        bindtap="selectStory" data-id="{{item.id}}" aria-label="{{item.title}}，播放">
+        <view class="story-cover">
+          <image wx:if="{{item.coverUrl}}" src="{{item.coverUrl}}" mode="aspectFill" lazy-load="true" aria-hidden="true"
+            data-id="{{item.id}}" data-url="{{item.coverUrl}}" data-cover-id="{{item.coverId}}" binderror="onCoverError" />
+          <image wx:else class="story-cover-fallback" src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" />
+          <view class="story-card-icon" aria-hidden="true">
+            <view class="story-play-icon" />
+          </view>
+        </view>
+        <view class="story-card-copy">
+          <text class="story-card-title">{{item.title}}</text>
+          <text wx:if="{{item.description}}" class="story-card-description">{{item.description}}</text>
+        </view>
+      </button>
+    </view>
+
+    <view wx:if="{{loadError}}" class="story-notice" aria-live="polite">
+      <text>{{loadError}}</text>
+      <button class="story-button" bindtap="retryList">重试</button>
+    </view>
+    <view wx:elif="{{!loading && !stories.length}}" class="story-notice" aria-live="polite">
+      <text>{{keyword ? '没有找到相关故事' : '暂无故事'}}</text>
+      <button wx:if="{{keyword}}" class="story-button" bindtap="clearSearch">查看全部故事</button>
+    </view>
+    <view wx:elif="{{loadingMore}}" class="story-pagination-status" aria-live="polite">正在加载故事…</view>
+    <view id="story-pagination-end" class="story-pagination-end" aria-hidden="true"></view>
+  </block>
+
+  <view wx:elif="{{player}}" class="story-player-wrap">
+    <view class="story-player" aria-label="故事播放器">
+      <view class="story-player-cover">
+        <image wx:if="{{player.coverUrl}}" src="{{player.coverUrl}}" mode="aspectFill" aria-hidden="true"
+          data-id="{{player.id}}" data-url="{{player.coverUrl}}" data-cover-id="{{player.coverId}}" binderror="onCoverError" />
+        <image wx:else class="story-cover-fallback" src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <view class="story-player-text">
+        <text class="story-player-title">{{player.title}}</text>
+        <text wx:if="{{player.message}}" class="story-player-message {{player.status === 'error' ? 'story-player-error' : ''}}"
+          aria-live="polite">{{player.message}}</text>
+      </view>
+
+      <view class="story-progress">
+        <text>{{player.elapsedLabel}}</text>
+        <slider min="0" max="{{player.duration || 1}}" value="{{player.elapsed}}" step="1" block-size="14"
+          block-color="#236345" activeColor="#2c7a50" backgroundColor="#d7e3d4" disabled="{{!player.duration || player.status === 'finished' || player.status === 'error'}}"
+          aria-label="播放进度" bindchanging="slideProgress" bindchange="seek" />
+        <text>{{player.durationLabel}}</text>
+      </view>
+
+      <button class="story-player-toggle" bindtap="togglePlayer" disabled="{{player.status === 'loading' || copying}}"
+        aria-label="{{player.status === 'adReady' ? '看广告播放' : player.status === 'playing' || player.status === 'buffering' ? '暂停' : player.status === 'error' ? '重试播放' : player.status === 'finished' ? '重新播放' : '播放'}}">
+        <view wx:if="{{player.status !== 'loading' && player.status !== 'adReady'}}"
+          class="{{player.status === 'playing' || player.status === 'buffering' ? 'story-pause-icon' : 'story-play-icon'}}" aria-hidden="true" />
+        <text>{{player.status === 'adReady' ? '看广告播放' : player.status === 'loading' ? '正在准备' : player.status === 'playing' || player.status === 'buffering' ? '暂停' : player.status === 'error' ? '重试播放' : player.status === 'finished' ? '重新播放' : '播放'}}</text>
+      </button>
+      <button class="story-player-close" bindtap="backToStories">返回列表</button>
+      <button wx:if="{{loadError && player.status === 'finished'}}" class="story-button story-next-retry" bindtap="retryList">重试加载下一篇</button>
+    </view>
+
+    <view wx:if="{{toolKey === 'idiom-stories' && player.transcript}}" class="story-transcript">
+      <view class="story-transcript-header">
+        <text class="story-transcript-title">故事原文</text>
+        <button class="story-button story-transcript-copy" bindtap="copyTranscript" loading="{{copying}}" disabled="{{copying || player.status === 'loading' || player.status === 'adReady'}}">复制原文</button>
+      </view>
+      <text wx:if="{{copyError}}" class="story-transcript-error" aria-live="polite">{{copyError}}</text>
+      <text class="story-transcript-content">{{player.transcript}}</text>
+    </view>
+  </view>
+  <view wx:else class="story-notice story-opening" aria-live="polite">
+    <text>{{loadError || '正在加载故事…'}}</text>
+    <view class="story-opening-actions">
+      <button wx:if="{{loadError}}" class="story-button" bindtap="retryList">重试</button>
+      <button class="story-button" bindtap="backToStories">返回列表</button>
+    </view>
+  </view>
+</view>

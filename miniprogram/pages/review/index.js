@@ -1,4 +1,5 @@
 const { request } = require('../../utils/api')
+const { fillShortList } = require('../../utils/list-pagination')
 const { formatGrade } = require('../profile/fields')
 
 const PAGE_SIZE = 15
@@ -134,7 +135,14 @@ Page({
       if (this._closed || this._listSequence !== sequence || this.checkError(error)) return
       this.setData({ [more ? 'moreError' : 'error']: error.message || '审核列表加载失败，请重试。' })
     } finally {
-      if (!this._closed && this._listSequence === sequence) this.setData(more ? { loadingMore: false } : { loading: false })
+      if (!this._closed && this._listSequence === sequence) {
+        this.setData(more ? { loadingMore: false } : { loading: false }, () => {
+          fillShortList(this, {
+            edge: '#review-pagination', canLoad: () => this._listSequence === sequence && this.canAutoLoadRequests(),
+            load: () => this.onReachBottom(),
+          })
+        })
+      }
     }
   },
 
@@ -144,8 +152,13 @@ Page({
     }
   },
 
+  canAutoLoadRequests() {
+    const { active, denied, loading, loadingMore, error, moreError, hasMore } = this.data
+    return !this._closed && hasMore && !active && !denied && !loading && !loadingMore && !error && !moreError
+  },
+
   onReachBottom() {
-    return this.loadMoreRequests()
+    if (this.canAutoLoadRequests()) return this.loadMoreRequests()
   },
 
   openReview(event) {
@@ -215,12 +228,22 @@ Page({
     } catch (error) {
       if (current() && !this.checkError(error)) this.setData({ optionsError: error.message || '档案加载失败，请重试。' })
     } finally {
-      if (current()) this.setData({ optionsLoading: false })
+      if (current()) this.setData({ optionsLoading: false }, () => {
+        fillShortList(this, {
+          edge: '#review-options-pagination', scroller: '#review-options-scroll',
+          canLoad: () => current() && this.canAutoLoadOptions(), load: () => this.moreOptions(),
+        })
+      })
     }
   },
 
+  canAutoLoadOptions() {
+    const { active, decision, saving, optionsHasMore, optionsLoading, optionsError } = this.data
+    return !this._closed && active?.actionable && decision === 'approve' && optionsHasMore && !optionsLoading && !optionsError && !saving
+  },
+
   moreOptions() {
-    if (!this.data.optionsLoading && this.data.optionsHasMore) return this.loadOptions(this._optionPage + 1)
+    if (this.canAutoLoadOptions()) return this.loadOptions(this._optionPage + 1)
   },
 
   retryOptions() {

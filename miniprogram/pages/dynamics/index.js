@@ -1,4 +1,5 @@
 const { request } = require('../../utils/api')
+const { fillShortList } = require('../../utils/list-pagination')
 const { getNavigationInsets, syncTab } = require('../../utils/navigation')
 const { MAX_PHOTOS } = require('../../utils/photo-picker')
 const { moveDate } = require('../../components/mmw-calendar/date')
@@ -185,6 +186,12 @@ Page({
       loading: feed.loading,
       loaded: feed.loaded,
       error: feed.error
+    }, () => {
+      fillShortList(this, {
+        edge: '#feed-pagination',
+        canLoad: () => this.data.type === type && this._feeds?.[type] === feed && this.canLoadMoreFeed(),
+        load: () => this.onReachBottom(),
+      })
     })
   },
 
@@ -255,12 +262,13 @@ Page({
     }
   },
 
-  onReachBottom() {
-    if (this.data.authorized && this.data.type !== 'menu' && !this.data.error) this.loadFeed(this.data.type, false)
+  canLoadMoreFeed() {
+    const { authorized, type, loading, error, nextCursor, publishForm } = this.data
+    return authorized && type !== 'menu' && nextCursor && !loading && !error && !publishForm
   },
 
-  onLoadMore() {
-    this.loadFeed(this.data.type, false)
+  onReachBottom() {
+    if (this.canLoadMoreFeed()) return this.loadFeed(this.data.type, false)
   },
 
   onRetry() {

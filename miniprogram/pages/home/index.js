@@ -1,4 +1,5 @@
 const {request, uploadImages} = require('../../utils/api')
+const {fillShortList} = require('../../utils/list-pagination')
 const {syncTab, getNavigationInsets} = require('../../utils/navigation')
 const {shareCardFields} = require('../../utils/share-preview')
 const {MAX_PHOTOS, choosePhotos} = require('../../utils/photo-picker')
@@ -420,8 +421,22 @@ Page({
     } catch (error) {
       if (relevant()) this.setData({studentListError: message(error, '加载名单失败，请重试')})
     } finally {
-      if (relevant()) this.setData({studentListLoading: false})
+      if (relevant()) this.setData({studentListLoading: false}, () => {
+        fillShortList(this, {
+          edge: '#home-student-pagination', scroller: '#home-student-list',
+          canLoad: () => relevant() && this.canAutoLoadStudentChoices(), load: () => this.onStudentListBottom(),
+        })
+      })
     }
+  },
+
+  canAutoLoadStudentChoices() {
+    const {sheet, studentListLoading, studentListError, studentListHasMore} = this.data
+    return sheet === 'students' && studentListHasMore && !studentListLoading && !studentListError
+  },
+
+  onStudentListBottom() {
+    if (this.canAutoLoadStudentChoices()) return this.loadStudentChoices()
   },
 
   loadMoreStudents() {

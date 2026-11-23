@@ -106,15 +106,15 @@
       </view>
     </view>
 
-    <view wx:if="{{loading || listError || hasMore || !items.length}}" class="expense-state expense-list-state">
+    <view wx:if="{{loading || listError || (!items.length && !hasMore)}}" class="expense-state expense-list-state">
       <text wx:if="{{loading}}" aria-live="polite">正在加载支出记录…</text>
       <block wx:elif="{{listError}}">
         <text class="expense-error" aria-live="polite">{{listError}}</text>
         <button class="expense-button expense-button--soft" bindtap="onListRetry">重试</button>
       </block>
-      <button wx:elif="{{hasMore}}" class="expense-button expense-button--soft" bindtap="onMore">加载更多</button>
-      <text wx:elif="{{!items.length}}" aria-live="polite">当前条件下没有支出记录</text>
+      <text wx:else aria-live="polite">当前条件下没有支出记录</text>
     </view>
+    <view wx:elif="{{hasMore}}" id="expense-pagination" style="height: 1px;" aria-hidden="true" />
   </block>
 </view>
 

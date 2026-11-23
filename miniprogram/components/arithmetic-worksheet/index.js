@@ -151,6 +151,7 @@ Component({
       try {
         await runToolActionWithAd(this, {
           toolKey: TOOL_KEY,
+          playAd: false,
           isActionCurrent: () => this._draftVersion === draftVersion,
           onConfigError: error => this.setData({ error }),
           run: () => this.generate(),

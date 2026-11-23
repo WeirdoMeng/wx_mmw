@@ -46,7 +46,7 @@
         </view>
       </block>
       <block wx:else>
-        <view wx:if="{{!assignments.length}}" class="mmw-surface work-message">
+        <view wx:if="{{!assignments.length && !hasMore}}" class="mmw-surface work-message">
           <image src="/images/ui/empty.png" mode="aspectFit" /><text>这一天还没有上传作业</text>
         </view>
         <block wx:for="{{assignments}}" wx:for-item="assignment" wx:for-index="assignmentIndex" wx:key="id">
@@ -61,12 +61,12 @@
             </view>
           </view>
         </block>
-        <view wx:if="{{hasMore}}" class="work-pagination">
-          <text wx:if="{{moreError}}" class="work-meta" aria-live="polite">{{moreError}}</text>
-          <button class="mmw-button mmw-button--white work-button" disabled="{{loadingMore || previewing}}" loading="{{loadingMore}}" bindtap="loadMoreAssignments">
-            {{moreError ? '重试' : '加载更多'}}
-          </button>
+        <view wx:if="{{loadingMore || moreError}}" class="work-pagination">
+          <text class="work-meta" aria-live="polite">{{loadingMore ? '正在加载作业…' : moreError}}</text>
+          <button wx:if="{{moreError}}" class="mmw-button mmw-button--white work-button"
+            disabled="{{loadingMore || previewing}}" bindtap="loadMoreAssignments">重试</button>
         </view>
+        <view wx:elif="{{hasMore}}" id="work-pagination" style="height: 1px;" aria-hidden="true" />
       </block>
       <page-banner-ad wx:if="{{kind === 'feedback' ? feedback : assignments.length}}" placement="work" />
     </block>

@@ -1,13 +1,13 @@
 <template name="listActions">
-  <view wx:if="{{list.loading || list.error || list.hasMore || !list.items.length}}" class="fin-list-status">
+  <view wx:if="{{list.loading || list.error || (!list.items.length && !list.hasMore)}}" class="fin-list-status">
     <text wx:if="{{list.loading}}" aria-live="polite">正在加载…</text>
     <block wx:elif="{{list.error}}">
       <text class="fin-error" aria-live="polite">{{list.error}}</text>
       <button class="fin-button fin-button--soft" bindtap="onListAction" data-key="{{listKey}}" data-append="{{list.page > 0}}">重试</button>
     </block>
-    <button wx:elif="{{list.hasMore}}" class="fin-button fin-button--soft" bindtap="onListAction" data-key="{{listKey}}" data-append="{{true}}">加载更多</button>
-    <text wx:elif="{{!list.items.length}}">{{empty}}</text>
+    <text wx:else>{{empty}}</text>
   </view>
+  <view wx:elif="{{list.hasMore}}" id="fin-{{listKey}}-pagination" style="height: 1px;" aria-hidden="true" />
 </template>
 
 <template name="bulkSelection">
@@ -176,25 +176,27 @@
           </view>
         </form>
         <template wx:if="{{tab === 'overview'}}" is="bulkSelection" data="{{list: stages, listKey: 'stages', selectedCount: selectedStages.length, saving}}" />
-        <view class="fin-choices">
-          <block wx:for="{{stages.items}}" wx:key="id">
-            <button wx:if="{{tab === 'overview'}}" class="fin-choice {{selectedStageKeys[item.id] ? 'fin-choice--active' : ''}}" data-id="{{item.id}}" bindtap="onToggleStage" aria-pressed="{{selectedStageKeys[item.id]}}">
-              <view class="fin-choice-row">
-                <view class="fin-choice-copy"><text>{{item.name}}</text><template is="stageRange" data="{{stage: item}}" /></view>
-                <view class="fin-stage-indicator {{selectedStageKeys[item.id] ? 'fin-stage-indicator--checked' : ''}}">
-                  <image wx:if="{{selectedStageKeys[item.id]}}" src="/images/ui/check.png" mode="aspectFit" aria-hidden="true" />
+        <scroll-view id="fin-stage-scroll" class="fin-stage-scroll" style="height: {{stages.hasMore || stages.items.length > 4 ? '270px' : 'auto'}}" scroll-y enhanced show-scrollbar="{{false}}" lower-threshold="60" bindscrolltolower="onStagesReachBottom">
+          <view class="fin-choices">
+            <block wx:for="{{stages.items}}" wx:key="id">
+              <button wx:if="{{tab === 'overview'}}" class="fin-choice {{selectedStageKeys[item.id] ? 'fin-choice--active' : ''}}" data-id="{{item.id}}" bindtap="onToggleStage" aria-pressed="{{selectedStageKeys[item.id]}}">
+                <view class="fin-choice-row">
+                  <view class="fin-choice-copy"><text>{{item.name}}</text><template is="stageRange" data="{{stage: item}}" /></view>
+                  <view class="fin-stage-indicator {{selectedStageKeys[item.id] ? 'fin-stage-indicator--checked' : ''}}">
+                    <image wx:if="{{selectedStageKeys[item.id]}}" src="/images/ui/check.png" mode="aspectFit" aria-hidden="true" />
+                  </view>
                 </view>
-              </view>
-            </button>
-            <button wx:else class="fin-choice {{currentStage.id === item.id ? 'fin-choice--active' : ''}}" data-id="{{item.id}}" bindtap="onChooseBillingStage" aria-pressed="{{currentStage.id === item.id}}">
-              <view class="fin-choice-row">
-                <view class="fin-choice-copy"><text>{{item.name}}</text><template is="stageRange" data="{{stage: item}}" /></view>
-                <image src="{{currentStage.id === item.id ? '/images/ui/check.png' : '/images/ui/next.png'}}" mode="aspectFit" aria-hidden="true" />
-              </view>
-            </button>
-          </block>
-        </view>
-        <template is="listActions" data="{{list: stages, listKey: 'stages', empty: '暂无收费阶段'}}" />
+              </button>
+              <button wx:else class="fin-choice {{currentStage.id === item.id ? 'fin-choice--active' : ''}}" data-id="{{item.id}}" bindtap="onChooseBillingStage" aria-pressed="{{currentStage.id === item.id}}">
+                <view class="fin-choice-row">
+                  <view class="fin-choice-copy"><text>{{item.name}}</text><template is="stageRange" data="{{stage: item}}" /></view>
+                  <image src="{{currentStage.id === item.id ? '/images/ui/check.png' : '/images/ui/next.png'}}" mode="aspectFit" aria-hidden="true" />
+                </view>
+              </button>
+            </block>
+          </view>
+          <template is="listActions" data="{{list: stages, listKey: 'stages', empty: '暂无收费阶段'}}" />
+        </scroll-view>
         <button wx:if="{{tab === 'billing'}}" class="fin-button fin-button--outline fin-picker-create" bindtap="onNewStage">
           <image src="/images/ui/add.png" mode="aspectFit" aria-hidden="true" /><text>新建收费阶段</text>
         </button>
@@ -364,7 +366,7 @@
       </view>
     </view>
 
-    <scroll-view wx:for="{{[panel]}}" wx:for-item="sheetPanel" wx:key="*this" class="fin-sheet-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <scroll-view wx:for="{{[panel]}}" wx:for-item="sheetPanel" wx:key="*this" id="fin-sheet-scroll" class="fin-sheet-scroll" scroll-y enhanced show-scrollbar="{{false}}" lower-threshold="60" bindscrolltolower="onSheetReachBottom">
       <view class="fin-sheet-content">
         <template wx:if="{{sheetPanel === 'create'}}" is="stageFields" data="{{form: stageNew, prefix: 'stageNew', saving}}" />
 

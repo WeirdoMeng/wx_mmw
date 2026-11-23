@@ -152,6 +152,7 @@ page {
 .fin-stage-action image, .fin-filter image { width: 14px; height: 14px; flex: none; }
 .fin-stage-picker { padding: 1px 11px 11px; }
 .fin-stage-picker .fin-toolbar { margin: 0 0 8px; }
+.fin-stage-scroll { display: block; max-height: 48vh; }
 .fin-page button.fin-picker-create { margin-top: 8px !important; }
 .fin-choices { display: flex; flex-direction: column; gap: 6px; }
 .fin-choice {

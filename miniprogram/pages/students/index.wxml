@@ -33,13 +33,6 @@
     <text wx:if="{{!loading && !error && students.length}}" class="students-count" aria-live="polite">{{query ? '找到 ' : '共 '}}{{studentsTotal}} 名学生</text>
   </view>
 
-  <view wx:if="{{!loading && !error && studentsHasMore}}" class="students-pagination">
-    <text wx:if="{{studentsMoreError}}" class="student-sheet-error">{{studentsMoreError}}</text>
-    <button class="mmw-button mmw-button--white" disabled="{{studentsMoreLoading}}" loading="{{studentsMoreLoading}}" bindtap="onLoadMoreStudents">
-      {{studentsMoreError ? '重试' : '加载更多'}}
-    </button>
-  </view>
-
   <view wx:if="{{!loading && !error}}" wx:for="{{students}}" wx:key="id" class="manager-card {{index % 2 ? 'manager-card--alternate' : ''}}">
     <view class="manager-person">
       <view class="manager-avatar" aria-hidden="true">{{item.initial}}</view>
@@ -56,7 +49,15 @@
     </view>
   </view>
 
-  <view wx:if="{{loading || error || !students.length}}" class="students-message">
+  <view wx:if="{{!loading && !error && (studentsMoreLoading || studentsMoreError)}}" class="students-pagination">
+    <text wx:if="{{studentsMoreError}}" class="student-sheet-error" aria-live="polite">{{studentsMoreError}}</text>
+    <button wx:if="{{studentsMoreError}}" class="mmw-button mmw-button--white" disabled="{{studentsMoreLoading}}"
+      bindtap="onLoadMoreStudents">重试</button>
+    <text wx:else class="students-count" aria-live="polite">正在加载学生…</text>
+  </view>
+  <view wx:elif="{{!loading && !error && studentsHasMore}}" id="students-pagination" style="height: 1px;" aria-hidden="true" />
+
+  <view wx:if="{{loading || error || (!students.length && !studentsHasMore)}}" class="students-message">
     <text aria-live="polite">{{loading ? '正在加载学生' : (error || (query ? '没有找到学生' : '暂无学生'))}}</text>
     <button wx:if="{{!loading && error}}" class="mmw-button mmw-button--white manager-button" bindtap="loadStudents">重试</button>
   </view>
@@ -70,7 +71,8 @@
         <image src="/images/ui/close.png" mode="aspectFit" aria-hidden="true" />
       </button>
     </view>
-    <scroll-view class="student-sheet-scroll student-sheet-scroll--parents {{parents.length > 1 || (parents.length && fallbackContact) ? 'parents-scroll--multiple' : (parents.length || fallbackContact ? 'parents-scroll--one' : '')}}" scroll-y enhanced show-scrollbar="{{false}}">
+    <scroll-view id="parents-scroll" class="student-sheet-scroll student-sheet-scroll--parents {{parents.length > 1 || (parents.length && fallbackContact) ? 'parents-scroll--multiple' : (parents.length || fallbackContact ? 'parents-scroll--one' : '')}}"
+      scroll-y enhanced show-scrollbar="{{false}}" lower-threshold="60" bindscrolltolower="onParentsReachBottom">
       <view class="student-sheet-content">
         <text wx:if="{{detailLoading}}" class="students-message" aria-live="polite">正在加载资料</text>
         <block wx:elif="{{!detailError}}">
@@ -87,12 +89,13 @@
             <text class="contact-heading">留存联系方式</text>
             <template is="guardianContact" data="{{contact: fallbackContact}}" />
           </view>
-          <view wx:if="{{parentsHasMore}}" class="students-pagination">
-            <text wx:if="{{parentsMoreError}}" class="student-sheet-error">{{parentsMoreError}}</text>
-            <button class="mmw-button mmw-button--white" disabled="{{parentsMoreLoading}}" loading="{{parentsMoreLoading}}" bindtap="onLoadMoreParents">
-              {{parentsMoreError ? '重试' : '加载更多'}}
-            </button>
+          <view wx:if="{{parentsMoreLoading || parentsMoreError}}" class="students-pagination">
+            <text wx:if="{{parentsMoreError}}" class="student-sheet-error" aria-live="polite">{{parentsMoreError}}</text>
+            <button wx:if="{{parentsMoreError}}" class="mmw-button mmw-button--white" disabled="{{parentsMoreLoading}}"
+              bindtap="onLoadMoreParents">重试</button>
+            <text wx:else class="students-count" aria-live="polite">正在加载家长信息…</text>
           </view>
+          <view wx:elif="{{parentsHasMore}}" id="parents-pagination" style="height: 1px;" aria-hidden="true" />
         </block>
         <view wx:if="{{detailError}}" class="students-pagination">
           <text class="student-sheet-error" aria-live="polite">{{detailError}}</text>

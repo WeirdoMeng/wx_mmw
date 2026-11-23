@@ -1,0 +1,8 @@
+<view class="story-player-shell">
+  <story-library wx:if="{{ready}}" id="story-player" player-only="{{true}}" tool-key="{{toolKey}}"
+    category-id="{{categoryId}}" story-id="{{storyId}}" start-page="{{startPage}}" start-keyword="{{startKeyword}}" />
+  <view wx:else class="story-player-state">
+    <text>{{error || '正在打开故事…'}}</text>
+    <button wx:if="{{error}}" class="story-player-back" bindtap="goBack">返回</button>
+  </view>
+</view>

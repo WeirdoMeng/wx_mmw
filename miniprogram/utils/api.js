@@ -5,6 +5,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const PROOF_IMAGE_BYTES = 2 * 1024 * 1024
 const FINANCE_PREFIX = '/api/v1/finance'
 const MEAL_EXPENSE_PREFIX = '/api/v1/meal-expenses'
+const STORY_PREFIX = '/api/v1/stories'
 const MAX_LOCAL_PREVIEWS = 80
 const localPreviewFiles = new Map()
 const MEDIA_READERS = {
@@ -309,6 +310,33 @@ function mealExpenseTransport(method, path, options) {
   return authenticated(method, MEAL_EXPENSE_PREFIX + path, options, currentScope())
 }
 
+function listStories(categoryId, { keyword, page, pageSize, toolKey = 'story-library' }) {
+  return authenticated('request', STORY_PREFIX, { method: 'GET', data: { categoryId, keyword, page, pageSize, toolKey } }, currentScope())
+}
+
+function getStory(categoryId, id, toolKey = 'story-library') {
+  return authenticated('request', STORY_PREFIX + '/' + encodeURIComponent(id), { method: 'GET', data: { categoryId, toolKey } }, currentScope())
+}
+
+async function localStoryCover(url, coverId) {
+  if (!usesLocalApi()) return ''
+  const mediaOrigin = apiOrigin() + STORY_PREFIX + '/media/'
+  if (typeof url !== 'string' || !url.startsWith(mediaOrigin)) return ''
+  const photo = { url, id: coverId || url }
+  await downloadLocalPhoto(photo, mediaOrigin)
+  return photo.url
+}
+
+async function storyAudioSource(url) {
+  if (typeof url !== 'string' || !url.startsWith(apiOrigin() + STORY_PREFIX + '/media/')) {
+    throw new ServiceError('STORY_AUDIO', '音频地址无效，请重试。')
+  }
+  if (!usesLocalApi()) return url
+  const result = await call('downloadFile', { url, timeout: 30_000 })
+  if (result.statusCode !== 200 || !result.tempFilePath) throw new ServiceError('STORY_AUDIO', '音频下载失败，请重试。')
+  return result.tempFilePath
+}
+
 function renderToolPdfPage({ bytes, toolKey, categoryId }, page) {
   const buffer = bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer
     : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
@@ -334,4 +362,5 @@ function uploadMealExpenseProof(path) {
 }
 
 module.exports = { request, uploadImages, setRequestOrganization, rememberOrganization, usesLocalApi, ServiceError, renderToolPdfPage,
-  FINANCE_PREFIX, financeTransport, uploadFinanceProof, MEAL_EXPENSE_PREFIX, mealExpenseTransport, uploadMealExpenseProof }
+  FINANCE_PREFIX, financeTransport, uploadFinanceProof, MEAL_EXPENSE_PREFIX, mealExpenseTransport, uploadMealExpenseProof,
+  listStories, getStory, localStoryCover, storyAudioSource }

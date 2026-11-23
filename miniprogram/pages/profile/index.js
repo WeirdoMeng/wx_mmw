@@ -1,4 +1,5 @@
 const { request } = require('../../utils/api')
+const { fillShortList } = require('../../utils/list-pagination')
 const { getNavigationInsets, syncTab, resetHome } = require('../../utils/navigation')
 const { GRADES, FIELDS, CHILD_FIELDS, PARENT_FIELDS, toForm, toStudent, toParent, onFieldInput } = require('./fields')
 
@@ -133,18 +134,32 @@ Page({
         childrenHasMore: result.hasMore,
       })
     } catch (error) {
-      if (this._loadId === loadId) this.setData({ childrenError: error.message })
+      if (this._loadId === loadId) {
+        this._retryChildrenAppend = append
+        this.setData({ childrenError: error.message })
+      }
     } finally {
-      if (this._loadId === loadId) this.setData({ childrenLoading: false })
+      if (this._loadId === loadId) this.setData({ childrenLoading: false }, () => {
+        fillShortList(this, {
+          edge: '#profile-children-pagination', canLoad: () => this._loadId === loadId && this.canAutoLoadChildren(),
+          load: () => this.onReachBottom(),
+        })
+      })
     }
   },
 
   onRetryChildren() {
-    return this.loadChildren()
+    return this.loadChildren(this._loadId, this._retryChildrenAppend === true)
   },
 
-  onLoadMoreChildren() {
-    return this.loadChildren(this._loadId, true)
+  canAutoLoadChildren() {
+    const { role, loading, error, childrenHasMore, childrenLoading, childrenError, editing, choosingOrganization } = this.data
+    return this._loadId && role === 'parent' && childrenHasMore && !loading && !error && !childrenLoading && !childrenError
+      && !editing && !choosingOrganization
+  },
+
+  onReachBottom() {
+    if (this.canAutoLoadChildren()) return this.loadChildren(this._loadId, true)
   },
 
   async loadOrganizations(loadId = this._loadId, append = false) {
@@ -162,24 +177,39 @@ Page({
         organizationsHasMore: result.hasMore,
       })
     } catch (error) {
-      if (this._loadId === loadId) this.setData({ organizationError: error.message })
+      if (this._loadId === loadId) {
+        this._retryOrganizationsAppend = append
+        this.setData({ organizationError: error.message })
+      }
     } finally {
-      if (this._loadId === loadId) this.setData({ organizationsLoading: false })
+      if (this._loadId === loadId) this.setData({ organizationsLoading: false }, () => this.fillOrganizations(loadId))
     }
   },
 
   onRetryOrganizations() {
-    return this.loadOrganizations()
+    return this.loadOrganizations(this._loadId, this._retryOrganizationsAppend === true)
   },
 
-  onLoadMoreOrganizations() {
-    return this.loadOrganizations(this._loadId, true)
+  canAutoLoadOrganizations() {
+    const { choosingOrganization, switchingOrganization, organizationsHasMore, organizationsLoading, organizationError } = this.data
+    return this._loadId && choosingOrganization && organizationsHasMore && !switchingOrganization && !organizationsLoading && !organizationError
+  },
+
+  fillOrganizations(loadId = this._loadId) {
+    fillShortList(this, {
+      edge: '#profile-organizations-pagination', scroller: '#profile-organizations-scroll',
+      canLoad: () => this._loadId === loadId && this.canAutoLoadOrganizations(), load: () => this.onOrganizationsReachBottom(),
+    })
+  },
+
+  onOrganizationsReachBottom() {
+    if (this.canAutoLoadOrganizations()) return this.loadOrganizations(this._loadId, true)
   },
 
   onChooseOrganization() {
     if (this.data.loading || this.data.error || this.data.editing || this.data.organizationsTotal < 2) return
     if (typeof this.getTabBar === 'function') this.getTabBar()?.setData({ hidden: true })
-    this.setData({ choosingOrganization: true, switchError: '' })
+    this.setData({ choosingOrganization: true, switchError: '' }, () => this.fillOrganizations())
   },
 
   onCloseOrganizations() {

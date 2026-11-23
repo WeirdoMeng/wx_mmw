@@ -15,6 +15,7 @@
       </view>
       <text class="tool-heading-name" aria-role="heading">{{tool.name}}</text>
     </view>
+    <page-banner-ad wx:if="{{tool.connected}}" placement="toolDetail" />
 
     <view wx:if="{{!tool.connected}}" class="tool-status" aria-live="polite">
       <text>该工具功能暂未接入。</text>
@@ -24,6 +25,9 @@
     <arithmetic-worksheet wx:elif="{{key === 'sst-make'}}" category-id="{{categoryId}}" />
     <writing-worksheet wx:elif="{{tool.writingMode}}" worksheet-mode="{{tool.writingMode}}"
       tool-key="{{key}}" category-id="{{categoryId}}" />
+    <pinyin-practice wx:elif="{{key === 'pybz' || key === 'kpyxhz'}}" tool-key="{{key}}" category-id="{{categoryId}}" />
+    <sudoku-worksheet wx:elif="{{key === 'sd-make'}}" tool-key="{{key}}" category-id="{{categoryId}}" />
+    <story-library wx:elif="{{tool.storyLibrary}}" id="story-library" category-id="{{categoryId}}" tool-key="{{key}}" />
 
     <view wx:elif="{{key === 'focus-timer'}}" class="tool-panel">
       <view class="tool-timer">
@@ -115,6 +119,5 @@
       </block>
       <text wx:if="{{imageError}}" class="tool-error" aria-live="polite">{{imageError}}</text>
     </view>
-    <page-banner-ad wx:if="{{tool.connected}}" placement="toolDetail" />
   </block>
 </view>

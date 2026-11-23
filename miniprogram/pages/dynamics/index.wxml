@@ -113,7 +113,7 @@
       </button>
     </view>
 
-    <view wx:if="{{(!authorized || type !== 'menu') && (loading || error || (loaded && !items.length) || nextCursor)}}" class="feed-footer">
+    <view wx:if="{{(!authorized || type !== 'menu') && (loading || error || (loaded && !items.length && !nextCursor))}}" class="feed-footer">
       <text wx:if="{{loading}}" class="feed-message">正在加载动态</text>
       <block wx:elif="{{error}}">
         <text class="feed-message">{{error}}</text>
@@ -125,8 +125,8 @@
         </view>
         <text class="feed-message">还没有{{type === 'meal' ? '餐食' : '日常'}}动态</text>
       </view>
-      <button wx:elif="{{nextCursor}}" class="mmw-button mmw-button--white feed-action" bindtap="onLoadMore">加载更多</button>
     </view>
+    <view wx:elif="{{authorized && type !== 'menu' && nextCursor}}" id="feed-pagination" style="height: 1px;" aria-hidden="true" />
   </view>
 </view>
 <view wx:if="{{authorized && role === 'teacher' && publishForm}}" class="publish-backdrop">

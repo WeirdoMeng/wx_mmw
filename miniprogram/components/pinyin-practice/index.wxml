@@ -1,0 +1,41 @@
+<view class="pinyin-practice">
+  <view class="pinyin-card">
+    <view class="pinyin-form-heading">
+      <text class="pinyin-label" aria-role="heading">{{toolKey === 'kpyxhz' ? '练习内容' : '输入中文'}}</text>
+      <button class="pinyin-button pinyin-example" bindtap="fillExample">填入示例</button>
+    </view>
+    <textarea class="pinyin-input" aria-label="输入要练习的中文" value="{{text}}" maxlength="{{maxLength}}"
+      placeholder="输入一组词语或一段文字" bindinput="changeText" />
+    <view class="pinyin-input-details">
+      <text>{{toolKey === 'kpyxhz' ? '每个汉字对应一个拼音和空白田字格' : '看汉字，在上方四线三格填写带声调的拼音'}}</text>
+      <text class="pinyin-count">{{textCount}} / {{maxHanzi}} 字</text>
+    </view>
+    <text wx:if="{{inputNotice}}" class="{{invalidInput ? 'pinyin-error' : 'pinyin-note'}}" aria-live="polite">{{inputNotice}}</text>
+
+    <view class="pinyin-settings">
+      <view class="pinyin-setting">
+        <text>显示第一页标题</text>
+        <switch checked="{{includeHeader}}" color="#205a40" aria-label="显示第一页标题、姓名和日期"
+          data-field="includeHeader" bindchange="toggleOption" />
+      </view>
+      <view class="pinyin-setting">
+        <text>附参考答案</text>
+        <switch checked="{{includeAnswers}}" color="#205a40" aria-label="在题纸后面附参考答案"
+          data-field="includeAnswers" bindchange="toggleOption" />
+      </view>
+    </view>
+    <text wx:if="{{error && !pdfDocumentId}}" class="pinyin-error" aria-live="polite">{{error}}</text>
+    <button class="pinyin-button pinyin-primary" bindtap="generate" loading="{{generating}}"
+      disabled="{{generating || exporting || invalidInput || !textCount}}">{{toolKey === 'kpyxhz' ? '生成练习纸' : '生成拼音试卷'}}</button>
+  </view>
+
+  <view wx:if="{{pdfDocumentId}}" class="pinyin-card pinyin-preview">
+    <view class="pinyin-preview-heading">
+      <text class="pinyin-label" aria-role="heading">PDF 预览</text>
+      <button class="pinyin-button pinyin-export" bindtap="exportPdf" loading="{{exporting}}"
+        disabled="{{generating || exporting}}">导出 A4 PDF</button>
+    </view>
+    <text wx:if="{{error}}" class="pinyin-error" aria-live="polite">{{error}}</text>
+    <pdf-page-preview document-id="{{pdfDocumentId}}" />
+  </view>
+</view>

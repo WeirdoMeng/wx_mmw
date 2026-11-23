@@ -1,5 +1,6 @@
 {
   "navigationBarTitleText": "餐食费用",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "dark",
+  "onReachBottomDistance": 80
 }

@@ -71,6 +71,10 @@ Page({
     this.onHide()
   },
 
+  onReachBottom() {
+    if (this.data.tool?.storyLibrary) this.selectComponent('#story-library')?.loadMore()
+  },
+
   async checkAccess() {
     const sequence = ++this._sequence
     const isLatest = () => !this._closed && sequence === this._sequence

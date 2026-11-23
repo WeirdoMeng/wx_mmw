@@ -36,16 +36,16 @@
           <text class="profile-value">{{item.value}}</text>
         </view>
       </view>
-      <view wx:if="{{!children.length}}" class="profile-message">
+      <view wx:if="{{!children.length && !childrenHasMore}}" class="profile-message">
         <text aria-live="polite">{{childrenLoading ? '正在加载孩子资料' : (childrenError || '暂无孩子资料')}}</text>
         <button wx:if="{{childrenError}}" class="mmw-button mmw-button--white" bindtap="onRetryChildren">重试</button>
       </view>
-      <view wx:elif="{{childrenHasMore}}" class="profile-pagination">
+      <view wx:elif="{{childrenError || childrenLoading}}" class="profile-pagination">
         <text wx:if="{{childrenError}}" aria-live="polite" class="profile-pagination-error">{{childrenError}}</text>
-        <button class="mmw-button mmw-button--white" bindtap="onLoadMoreChildren" loading="{{childrenLoading}}" disabled="{{childrenLoading}}">
-          {{childrenError ? '重试加载' : '加载更多孩子'}}
-        </button>
+        <button wx:if="{{childrenError}}" class="mmw-button mmw-button--white" bindtap="onRetryChildren" disabled="{{childrenLoading}}">重试加载</button>
+        <text wx:else class="profile-value" aria-live="polite">正在加载孩子资料…</text>
       </view>
+      <view wx:elif="{{childrenHasMore}}" id="profile-children-pagination" style="height: 1px;" aria-hidden="true" />
     </view>
     <view wx:elif="{{role === 'teacher'}}" class="profile-shortcuts">
       <view wx:if="{{teacher && (teacher.name || teacher.phone)}}" class="profile-group">
@@ -108,8 +108,8 @@
         <image src="/images/ui/close.png" mode="aspectFit" />
       </button>
     </view>
-    <scroll-view class="student-sheet-scroll" style="height: {{organizations.length * 103 + (organizationsHasMore ? 144 : 84)}}rpx"
-      scroll-y enhanced show-scrollbar="{{false}}">
+    <scroll-view id="profile-organizations-scroll" class="student-sheet-scroll" style="height: {{organizations.length * 103 + (organizationsLoading || organizationError ? 144 : 84)}}rpx"
+      scroll-y enhanced show-scrollbar="{{false}}" lower-threshold="60" bindscrolltolower="onOrganizationsReachBottom">
       <view class="student-sheet-content profile-org-list">
         <button wx:for="{{organizations}}" wx:key="id" class="profile-row profile-menu {{item.id === organizationId ? 'profile-menu--current' : ''}}" data-id="{{item.id}}" bindtap="onSelectOrganization" disabled="{{switchingOrganization}}">
           <text class="profile-item-title">{{item.name}}</text>
@@ -118,13 +118,13 @@
         </button>
         <text wx:if="{{switchingOrganization}}" class="profile-value" aria-live="polite">正在切换机构…</text>
         <text wx:if="{{switchError}}" class="student-sheet-error" aria-live="polite">{{switchError}}</text>
-        <view wx:if="{{organizationsHasMore}}" class="profile-pagination">
+        <view wx:if="{{organizationsLoading || organizationError}}" class="profile-pagination">
           <text wx:if="{{organizationError}}" class="profile-pagination-error" aria-live="polite">{{organizationError}}</text>
-          <button class="mmw-button mmw-button--white" bindtap="onLoadMoreOrganizations" loading="{{organizationsLoading}}"
-            disabled="{{organizationsLoading || switchingOrganization}}">
-            {{organizationError ? '重试加载' : '加载更多机构'}}
-          </button>
+          <button wx:if="{{organizationError}}" class="mmw-button mmw-button--white" bindtap="onRetryOrganizations"
+            disabled="{{organizationsLoading || switchingOrganization}}">重试加载</button>
+          <text wx:else class="profile-value" aria-live="polite">正在加载机构…</text>
         </view>
+        <view wx:elif="{{organizationsHasMore}}" id="profile-organizations-pagination" style="height: 1px;" aria-hidden="true" />
       </view>
     </scroll-view>
   </view>

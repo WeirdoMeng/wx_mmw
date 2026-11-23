@@ -207,6 +207,7 @@ Component({
       try {
         await runToolActionWithAd(this, {
           toolKey: this.data.toolKey,
+          playAd: false,
           isActionCurrent: () => this._draftVersion === draftVersion,
           onConfigError: error => this.setData({ error }),
           run: () => this.showWorksheet(sheet),
@@ -261,17 +262,26 @@ Component({
       this._exporting = true
       this.setData({ exporting: true, exportError: '' })
       try {
-        const { title, bytes } = document
-        const filePath = wx.env.USER_DATA_PATH + '/' + title + '.pdf'
-        await new Promise((resolve, reject) => wx.getFileSystemManager().writeFile({
-          filePath, data: bytes.buffer, success: resolve, fail: reject,
-        }))
-        if (!this._active || this.data.pdfDocumentId !== pdfDocumentId) return
-        await new Promise((resolve, reject) => wx.openDocument({
-          filePath, fileType: 'pdf', showMenu: true, success: resolve, fail: reject,
-        }))
+        await runToolActionWithAd(this, {
+          toolKey: this.data.toolKey,
+          isActionCurrent: () => this.data.pdfDocumentId === pdfDocumentId,
+          onConfigError: exportError => this.setData({ exportError }),
+          run: async canProceed => {
+            const { title, bytes } = document
+            const filePath = wx.env.USER_DATA_PATH + '/' + title + '.pdf'
+            await new Promise((resolve, reject) => wx.getFileSystemManager().writeFile({
+              filePath, data: bytes.buffer, success: resolve, fail: reject,
+            }))
+            if (!canProceed()) return
+            await new Promise((resolve, reject) => wx.openDocument({
+              filePath, fileType: 'pdf', showMenu: true, success: resolve, fail: reject,
+            }))
+          },
+        })
       } catch {
-        if (this._active) this.setData({ exportError: '暂时无法打开 PDF，请重试。' })
+        if (this._active && this.data.pdfDocumentId === pdfDocumentId) {
+          this.setData({ exportError: '暂时无法打开 PDF，请重试。' })
+        }
       } finally {
         this._exporting = false
         if (this._active) this.setData({ exporting: false })

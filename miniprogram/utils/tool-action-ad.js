@@ -1,18 +1,20 @@
 const { request } = require('./api')
 const { canUseTools } = require('./navigation')
-const { shouldPlayToolAd, startToolAd } = require('./tool-rewarded-ad')
+const { shouldPlayToolAd, startToolAd, toolAdFailureMessage } = require('./tool-rewarded-ad')
 
 function currentPage() {
   const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
   return pages[pages.length - 1]
 }
 
-async function runToolActionWithAd(component, { toolKey, run, onConfigError, isActionCurrent = () => true }) {
+async function runToolActionWithAd(component, {
+  toolKey, run, onConfigError: showError, isActionCurrent = () => true, playAd = true,
+}) {
   const { categoryId } = component.data
   const app = getApp()
   const session = app.globalData.session
   if (!categoryId || !toolKey || !canUseTools(session)) {
-    onConfigError('这个工具当前不可用。')
+    showError('这个工具当前不可用。')
     return
   }
 
@@ -27,7 +29,7 @@ async function runToolActionWithAd(component, { toolKey, run, onConfigError, isA
       && activeScope.revision === scope.revision && isActionCurrent()
   }
   const canStart = () => isCurrent() && component._visibilityVersion === visibility
-  let adShown = false
+  let rewarded = false
   try {
     const { enabled, categories } = await request('listTools')
     if (!canStart()) return
@@ -37,23 +39,29 @@ async function runToolActionWithAd(component, { toolKey, run, onConfigError, isA
     const tool = enabled === true && categories.find(item => item.id === categoryId)
       ?.tools.find(item => item.key === toolKey)
     if (!tool) {
-      onConfigError('这个工具当前不可用。')
+      showError('这个工具当前不可用。')
       return
     }
-    if (typeof wx.createRewardedVideoAd === 'function' && shouldPlayToolAd(tool, session.role)) {
+    if (playAd && shouldPlayToolAd(tool, session.role)) {
       const ad = startToolAd(canStart)
+      component._toolActionAd = ad
       component._cancelActionAd = ad.cancel
-      adShown = await ad.done
+      rewarded = await ad.done === true
+      if (!rewarded) {
+        if (isCurrent()) showError(toolAdFailureMessage(ad.getFailure()))
+        return
+      }
     }
   } catch {
-    if (isCurrent()) onConfigError('暂时无法读取工具配置，请重试。')
+    if (isCurrent()) showError('暂时无法读取工具配置，请重试。')
     return
   } finally {
+    component._toolActionAd = null
     component._cancelActionAd = null
   }
 
   // A native ad may hide the page. Resume only on the same page and organization.
-  const canProceed = () => canStart() || (adShown && isCurrent())
+  const canProceed = () => canStart() || (rewarded && isCurrent())
   if (canProceed()) await run(canProceed)
 }
 

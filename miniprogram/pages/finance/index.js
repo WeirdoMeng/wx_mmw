@@ -1,5 +1,6 @@
 const { financeRequest, uploadFinanceProof, loadFinanceProof, openFinanceWorkbook } = require('../../utils/finance-api')
 const { choosePhotos } = require('../../utils/photo-picker')
+const { fillShortList } = require('../../utils/list-pagination')
 const {
   PAGE_SIZE, PROOF_LIMIT, BILL_STATUSES, PAYMENT_METHODS, EVENT_LABELS, decimal, money, cents, today, stageForm,
   stageDateError, stageInput, stageView, billView, summaryView, overviewView, eventView, paymentPreview, financeEventInput, query, listState,
@@ -15,6 +16,7 @@ const PANEL_TITLES = { create: '创建收费阶段', batch: '批量建账', stud
   bill: '账单流水', due: '调整应收', remove: '移除学生' }
 const listViews = { stages: stageView, bills: billView, history: billView, events: eventView }
 const loaders = { stages: 'loadStages', bills: 'loadBills', candidates: 'loadCandidates', history: 'loadHistory', events: 'loadEvents' }
+const sheetLists = { batch: 'candidates', student: 'candidates', history: 'history', bill: 'events' }
 
 function blanks() {
   return {
@@ -106,8 +108,35 @@ Page({
 
   onListAction(event) {
     const { key, append } = event.currentTarget.dataset
-    if (loaders[key]) return this[loaders[key]](append === true)
+    if (loaders[key] && this.data[key].error) return this[loaders[key]](append === true)
   },
+
+  canAutoLoadList(key) {
+    const { tab, panel, stagePickerOpen, saving, picking } = this.data
+    const list = this.data[key]
+    if (!this.current() || saving || picking || !list?.hasMore || list.loading || list.error) return false
+    if (key === 'stages') return stagePickerOpen && !panel
+    if (key === 'bills') return tab === 'billing' && !panel
+    return sheetLists[panel] === key
+  },
+
+  loadNextListPage(key) {
+    if (key && this.canAutoLoadList(key)) return this[loaders[key]](true)
+  },
+
+  fillList(key) {
+    const ticket = this._sequence[key]
+    fillShortList(this, {
+      edge: `#fin-${key}-pagination`,
+      scroller: key === 'stages' ? '#fin-stage-scroll' : key === 'bills' ? undefined : '#fin-sheet-scroll',
+      canLoad: () => ticket === this._sequence[key] && this.canAutoLoadList(key),
+      load: () => this.loadNextListPage(key),
+    })
+  },
+
+  onReachBottom() { return this.loadNextListPage('bills') },
+  onStagesReachBottom() { return this.loadNextListPage('stages') },
+  onSheetReachBottom() { return this.loadNextListPage(sheetLists[this.data.panel]) },
 
   async requestList(key, path, filters, append = false) {
     if (!this.current()) return null
@@ -131,7 +160,9 @@ Page({
       const combined = [...new Map([...state.items, ...items].map(item => [item.id, item])).values()]
       const value = { ...result, items: combined, loading: false, error: '', page,
         summary: result.totals ? summaryView(result.totals) : null }
-      this.setData({ [key]: value })
+      this.setData({ [key]: value }, () => {
+        if (key !== 'stages' && current()) this.fillList(key)
+      })
       return value
     } catch (error) {
       if (current() && !this.checkPermissionError(error)) {
@@ -151,7 +182,9 @@ Page({
     else if (stage) this.setData({ currentStage: stage })
     if (!this.current() || version !== this._sequence.stages) return
     const refreshed = new Map(result.items.map(item => [item.id, item]))
-    this.setData({ selectedStages: this.data.selectedStages.map(item => refreshed.get(item.id) || item) })
+    this.setData({ selectedStages: this.data.selectedStages.map(item => refreshed.get(item.id) || item) }, () => {
+      if (version === this._sequence.stages) this.fillList('stages')
+    })
     if (!this._stageInitialized && result.items.length) {
       this._stageInitialized = true
       this.setOverviewStages([result.items[0]])
@@ -162,13 +195,13 @@ Page({
 
   toggleStagePicker() {
     if (!this.current() || this.data.saving) return
-    this.setData({ stagePickerOpen: !this.data.stagePickerOpen })
+    this.setData({ stagePickerOpen: !this.data.stagePickerOpen }, () => this.fillList('stages'))
   },
 
   onTab(event) {
     const tab = event.currentTarget.dataset.tab
     if (!this.current() || this.data.saving || this.data.tab === tab || !['overview', 'billing'].includes(tab)) return
-    this.setData({ tab, stagePickerOpen: false })
+    this.setData({ tab, stagePickerOpen: false }, () => this.fillList('bills'))
     if (tab === 'billing' && this.data.currentStage && !this.data.bills.page) return this.loadBills()
   },
 
@@ -306,7 +339,15 @@ Page({
   showPanel(panel, changes = {}) {
     const leavingBill = this.data.panel === 'bill' && panel !== 'bill'
     if (leavingBill) this.next('proof')
-    this.setData({ panel, panelTitle: PANEL_TITLES[panel] || '', formError: '', ...(leavingBill ? { proofLoading: '' } : {}), ...changes })
+    this.setData({ panel, panelTitle: PANEL_TITLES[panel] || '', formError: '', ...(leavingBill ? { proofLoading: '' } : {}), ...changes }, () => {
+      if (this.data.panel !== panel) return
+      const key = sheetLists[panel]
+      if (key) this.fillList(key)
+      else if (!panel) {
+        this.fillList('stages')
+        this.fillList('bills')
+      }
+    })
   },
 
   closePanel() {
