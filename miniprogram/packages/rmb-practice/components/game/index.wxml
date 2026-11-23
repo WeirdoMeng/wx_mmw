@@ -1,0 +1,132 @@
+<view wx:if="{{ready}}" class="rmb">
+  <view class="rmb-storefront">
+    <image class="rmb-store-art" src="/packages/rmb-practice/assets/shop.jpg" mode="aspectFill" aria-hidden="true" />
+    <view class="rmb-store-shade" aria-hidden="true" />
+    <view class="rmb-shop-sign" aria-role="heading">校园小卖部</view>
+    <image class="rmb-shopkeeper" src="/packages/rmb-practice/assets/shopkeeper.png" mode="aspectFit" aria-hidden="true" />
+  </view>
+
+  <view class="rmb-hud" aria-live="polite">
+    <view class="rmb-level-tag">
+      <text>第</text><text class="rmb-level-number">{{levelNumber}}</text><text>关</text>
+    </view>
+    <view class="rmb-progress">
+      <text wx:if="{{source === 'trial' && trialRemaining}}">免费试玩剩 {{trialRemaining}} 关</text>
+      <text wx:elif="{{remaining}}">可继续 {{remaining}} 关</text>
+      <text wx:elif="{{trialRemaining}}">免费试玩剩 {{trialRemaining}} 关</text>
+      <text wx:elif="{{stage === 'gate'}}">待解锁</text>
+      <text wx:else>已通过 {{cleared}} 关</text>
+    </view>
+  </view>
+
+  <view class="rmb-worktop">
+    <text wx:if="{{offerMessage}}" class="rmb-notice" aria-live="polite">{{offerMessage}}</text>
+    <text wx:if="{{storageError}}" class="rmb-notice" aria-live="polite">{{storageError}}</text>
+
+    <view wx:if="{{stage === 'cleared'}}" class="rmb-result">
+      <view class="rmb-result-content">
+        <view class="rmb-result-stamp" aria-hidden="true">✓</view>
+        <text class="rmb-result-heading" aria-role="heading">第 {{levelNumber}} 关通过</text>
+        <text wx:if="{{question.resultMoney}}" class="rmb-result-text">{{question.resultMoney}}</text>
+      </view>
+      <button class="rmb-action" loading="{{unlocking}}" disabled="{{unlocking}}" hover-class="rmb-press" bindtap="nextLevel">
+        {{rewardReady ? '重试保存' : remaining || trialRemaining ? '下一关' : '开启下一组'}}
+      </button>
+    </view>
+
+    <view wx:elif="{{stage === 'gate'}}" class="rmb-result rmb-gate">
+      <view class="rmb-result-content">
+        <view class="rmb-gate-stamp" aria-hidden="true"><view class="rmb-gate-lock" /></view>
+        <text class="rmb-result-heading" aria-role="heading">{{cleared ? '继续闯关' : '开始闯关'}}</text>
+        <text class="rmb-result-text">{{cleared ? '开启下一组，可再玩' : '开启首组，可玩'}} {{unlockSize}} 关</text>
+      </view>
+      <button class="rmb-action" loading="{{unlocking}}" disabled="{{unlocking}}" hover-class="rmb-press" bindtap="nextLevel">
+        {{rewardReady ? '重试保存' : cleared ? '开启下一组' : '开启首组'}}
+      </button>
+    </view>
+
+    <block wx:elif="{{stage === 'playing'}}">
+      <view class="rmb-register">
+        <view class="rmb-display">
+          <text class="rmb-display-label">{{question.label}}</text>
+          <text class="rmb-heading" aria-role="heading">{{question.title}}</text>
+        </view>
+
+        <view wx:if="{{question.items.length}}"
+          class="rmb-products {{question.items.length === 1 ? 'rmb-products--single' : question.items.length === 2 ? 'rmb-products--pair' : ''}}" aria-label="订单商品">
+          <view class="rmb-product" wx:for="{{question.items}}" wx:key="name">
+            <view class="rmb-product-art">
+              <text class="rmb-product-icon" aria-hidden="true">{{item.icon}}</text>
+              <text wx:if="{{!question.showTotal}}" class="rmb-product-quantity">×{{item.quantity}}</text>
+            </view>
+            <view class="rmb-product-ticket">
+              <text class="rmb-product-name">{{item.name}}</text>
+              <text class="rmb-product-price">{{item.priceText}}<text wx:if="{{!question.showTotal}}" class="rmb-each"> / 件</text></text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{question.step === 'pay'}}" class="rmb-money-values">
+          <view class="rmb-amount">
+            <view class="rmb-amount-display">
+              <text class="rmb-value-label">订单总价</text>
+              <text class="rmb-value {{revealedAmount === 'total' ? '' : 'rmb-value--masked'}}"
+                aria-hidden="{{revealedAmount !== 'total'}}">{{question.totalText}}</text>
+            </view>
+            <button class="rmb-amount-eye {{revealedAmount === 'total' ? 'rmb-amount-eye--revealed' : ''}}"
+              data-amount="total" hover-class="none" aria-label="长按查看订单总价，松开隐藏"
+              bindlongpress="revealAmount" bindtouchend="hideAmount" bindtouchcancel="hideAmount">
+              <view class="rmb-eye-icon" aria-hidden="true" />
+            </button>
+          </view>
+          <view class="rmb-amount">
+            <view class="rmb-amount-display">
+              <text class="rmb-value-label">已选金额</text>
+              <text class="rmb-value rmb-value--selected {{revealedAmount === 'paid' ? '' : 'rmb-value--masked'}}"
+                aria-hidden="{{revealedAmount !== 'paid'}}">{{question.paidText}}</text>
+            </view>
+            <button class="rmb-amount-eye {{revealedAmount === 'paid' ? 'rmb-amount-eye--revealed' : ''}}"
+              data-amount="paid" hover-class="none" aria-label="长按查看已选金额，松开隐藏"
+              bindlongpress="revealAmount" bindtouchend="hideAmount" bindtouchcancel="hideAmount">
+              <view class="rmb-eye-icon" aria-hidden="true" />
+            </button>
+          </view>
+        </view>
+
+        <view wx:if="{{question.step === 'pay'}}" class="rmb-tray">
+          <view class="rmb-money-controls">
+            <text class="rmb-control-label">零钱盒</text>
+            <view class="rmb-money-tools">
+              <button class="rmb-mini-button" disabled="{{!question.canUndo}}" hover-class="rmb-press" bindtap="undoCash">撤销</button>
+              <button class="rmb-mini-button" disabled="{{!question.canUndo}}" hover-class="rmb-press" bindtap="clearCash">清空</button>
+            </view>
+          </view>
+          <view class="rmb-notes">
+            <button wx:for="{{question.notes}}" wx:key="value"
+              class="rmb-note rmb-note--{{item.tint}} {{item.coin ? 'rmb-note--coin' : ''}} {{item.image ? 'rmb-note--photo' : ''}} {{item.count ? 'rmb-note--selected' : ''}}"
+              data-value="{{item.value}}" aria-label="加 {{item.numeral}} {{item.unit}}，已选 {{item.count}}" hover-class="rmb-press" bindtap="addCash">
+              <image wx:if="{{item.image}}" class="rmb-cash-image" src="{{item.image}}" mode="aspectFit" aria-hidden="true" />
+              <text wx:else class="rmb-face">{{item.numeral}}<text class="rmb-unit">{{item.unit}}</text></text>
+              <text wx:if="{{item.count}}" class="rmb-note-badge">×{{item.count}}</text>
+            </button>
+          </view>
+        </view>
+        <view wx:else class="rmb-tray">
+          <view class="rmb-notes rmb-notes--identify">
+            <button wx:for="{{question.options}}" wx:key="value"
+              class="rmb-note rmb-note--{{item.tint}} {{item.coin ? 'rmb-note--coin' : ''}} {{item.image ? 'rmb-note--photo' : ''}} {{question.selected === item.value ? 'rmb-note--selected' : ''}}"
+              aria-pressed="{{question.selected === item.value}}" aria-label="{{item.numeral}} {{item.unit}}" data-value="{{item.value}}" hover-class="rmb-press" bindtap="pickAnswer">
+              <image wx:if="{{item.image}}" class="rmb-cash-image" src="{{item.image}}" mode="aspectFit" aria-hidden="true" />
+              <text wx:else class="rmb-face">{{item.numeral}}<text class="rmb-unit">{{item.unit}}</text></text>
+            </button>
+          </view>
+        </view>
+        <text wx:if="{{feedback}}" class="rmb-feedback" aria-live="polite">{{feedback}}</text>
+        <button class="rmb-action rmb-submit" disabled="{{!question.canSubmit}}" hover-class="rmb-press" bindtap="submitAnswer">
+          {{question.step === 'pay' ? '结账' : '确认答案'}}
+        </button>
+      </view>
+    </block>
+  </view>
+</view>
+<view wx:else class="rmb-notice" aria-live="polite">正在读取练习进度…</view>

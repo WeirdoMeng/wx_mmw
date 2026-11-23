@@ -19,6 +19,9 @@
     "pages/register/index",
     "pages/camera/index"
   ],
+  "subPackages": [
+    { "root": "packages/rmb-practice", "pages": ["index"] }
+  ],
   "window": {
     "backgroundColor": "#f4f7ee",
     "backgroundTextStyle": "light",

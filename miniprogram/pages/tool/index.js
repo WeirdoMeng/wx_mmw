@@ -1,6 +1,6 @@
 const { request } = require('../../utils/api')
 const { todayKey } = require('../../components/mmw-calendar/date')
-const { isToolKey, toolPresentation } = require('../../utils/tool-registry')
+const { RMB_TOOL_KEY, isToolKey, rmbPracticeUrl, toolPresentation } = require('../../utils/tool-registry')
 
 const UNITS = [
   { label: '长度', units: [{ name: '米（m）', rate: 1 }, { name: '千米（km）', rate: 1000 }, { name: '厘米（cm）', rate: .01 }, { name: '毫米（mm）', rate: .001 }] },
@@ -76,6 +76,7 @@ Page({
   },
 
   async checkAccess() {
+    if (this._redirectingRmbPractice) return
     const sequence = ++this._sequence
     const isLatest = () => !this._closed && sequence === this._sequence
     const app = getApp()
@@ -102,6 +103,13 @@ Page({
         && item.tools?.some(tool => tool.key === this.data.key))
       const match = category?.tools.find(tool => tool.key === this.data.key)
       if (!match) return this.unavailable()
+      if (this.data.key === RMB_TOOL_KEY) {
+        const latest = app.globalData.session
+        if (scope.id !== organizationId || latest?.toolsEnabled !== true || latest.role !== session.role) {
+          return this.unavailable()
+        }
+        return this.redirectRmbPractice(scope.id, category.id)
+      }
       const tool = toolPresentation(match)
       if (!tool.name) return this.unavailable()
       if (!this.current()) this._scope = scope
@@ -144,6 +152,20 @@ Page({
   goBack() {
     wx.navigateBack({
       fail: () => wx.switchTab({ url: getApp().globalData.session?.toolsEnabled ? '/pages/tools/index' : '/pages/home/index' }),
+    })
+  },
+
+  redirectRmbPractice(org, categoryId) {
+    if (!this._visible) return
+    this._redirectingRmbPractice = true
+    wx.redirectTo({
+      url: rmbPracticeUrl(org, categoryId),
+      fail: () => {
+        this._redirectingRmbPractice = false
+        if (!this._closed) {
+          this.setData({ loading: false, retry: true, error: '暂时无法打开练习，请重试。' })
+        }
+      },
     })
   },
 

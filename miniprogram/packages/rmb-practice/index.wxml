@@ -1,0 +1,9 @@
+<view class="rmb-practice-page">
+  <rmb-practice wx:if="{{ready}}" id="rmb-practice" category-id="{{categoryId}}"
+    progress-key="{{progressKey}}" settings="{{settings}}" />
+  <view wx:else class="rmb-practice-status" aria-live="polite">
+    <text>{{loading ? '正在打开练习…' : error}}</text>
+    <button wx:if="{{retry}}" class="mmw-button mmw-button--white" bindtap="loadPractice">重试</button>
+    <button wx:elif="{{!loading}}" class="mmw-button mmw-button--white" bindtap="goBack">返回</button>
+  </view>
+</view>

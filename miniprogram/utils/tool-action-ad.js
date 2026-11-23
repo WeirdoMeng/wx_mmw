@@ -9,6 +9,7 @@ function currentPage() {
 
 async function runToolActionWithAd(component, {
   toolKey, run, onConfigError: showError, isActionCurrent = () => true, playAd = true,
+  prepare, confirmAd,
 }) {
   const { categoryId } = component.data
   const app = getApp()
@@ -29,6 +30,7 @@ async function runToolActionWithAd(component, {
       && activeScope.revision === scope.revision && isActionCurrent()
   }
   const canStart = () => isCurrent() && component._visibilityVersion === visibility
+  let tool
   let rewarded = false
   try {
     const { enabled, categories } = await request('listTools')
@@ -36,13 +38,16 @@ async function runToolActionWithAd(component, {
     if (enabled === true && (!Array.isArray(categories) || categories.some(item => !Array.isArray(item?.tools)))) {
       throw new Error('Invalid tools response')
     }
-    const tool = enabled === true && categories.find(item => item.id === categoryId)
+    tool = enabled === true && categories.find(item => item.id === categoryId)
       ?.tools.find(item => item.key === toolKey)
     if (!tool) {
       showError('这个工具当前不可用。')
       return
     }
+    if (prepare?.(tool) === false) return
     if (playAd && shouldPlayToolAd(tool, session.role)) {
+      if (confirmAd && await confirmAd(tool) !== true) return
+      if (!canStart()) return
       const ad = startToolAd(canStart)
       component._toolActionAd = ad
       component._cancelActionAd = ad.cancel
@@ -62,7 +67,7 @@ async function runToolActionWithAd(component, {
 
   // A native ad may hide the page. Resume only on the same page and organization.
   const canProceed = () => canStart() || (rewarded && isCurrent())
-  if (canProceed()) await run(canProceed)
+  if (canProceed()) await run(canProceed, tool)
 }
 
 module.exports = { runToolActionWithAd }

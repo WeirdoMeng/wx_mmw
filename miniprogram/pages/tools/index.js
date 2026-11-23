@@ -1,6 +1,6 @@
 const { request } = require('../../utils/api')
 const { canUseTools, getNavigationInsets, goHome, syncTab } = require('../../utils/navigation')
-const { isToolKey, toolPresentation } = require('../../utils/tool-registry')
+const { RMB_TOOL_KEY, isToolKey, rmbPracticeUrl, toolPresentation } = require('../../utils/tool-registry')
 
 const TOOLS_TAB_ID = 3
 
@@ -162,8 +162,10 @@ Page({
         return
       }
 
-      const url = '/pages/tool/index?key=' + encodeURIComponent(key) + '&org=' + encodeURIComponent(scope.id)
-        + '&categoryId=' + encodeURIComponent(categoryId)
+      const url = key === RMB_TOOL_KEY
+        ? rmbPracticeUrl(scope.id, categoryId)
+        : '/pages/tool/index?key=' + encodeURIComponent(key) + '&org=' + encodeURIComponent(scope.id)
+          + '&categoryId=' + encodeURIComponent(categoryId)
       await new Promise(complete => wx.navigateTo({ url, complete }))
     } catch (error) {
       if (!canOpen()) return

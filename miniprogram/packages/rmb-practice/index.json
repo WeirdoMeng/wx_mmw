@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "认识人民币",
+  "navigationBarBackgroundColor": "#143c46",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#f7dda9",
+  "usingComponents": {
+    "rmb-practice": "/packages/rmb-practice/components/game/index"
+  }
+}
