@@ -6,10 +6,10 @@
 
 1. 在同级目录 `tuoguan_back` 运行 `npm run dev` 可以使用独立数据和测试身份进行本机联调。真实微信环境的配置见 [独立后端部署说明](../tuoguan_back/README.md)。
 2. 用微信开发者工具打开本目录，保持项目 AppID 与后端 `WX_APPID` 一致。
-3. 开发者工具的开发版可在 `miniprogram/config.js` 留空 `apiOrigin`，自动访问 `http://127.0.0.1:3000`。联调本机服务时在开发者工具按需关闭域名校验。上传体验版和正式版前，填写后端 HTTPS 根域名，并在微信公众平台配置同一域名的 `request`、`uploadFile`、`downloadFile`。 [微信网络文档](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/network.html)
+3. `miniprogram/config.js` 按微信运行版本配置地址。开发者工具的开发版默认访问 `http://127.0.0.1:3000`，联调本机服务时按需关闭域名校验。体验版访问 `https://test.weirdomeng.cn`，正式版访问 `https://app.weirdomeng.cn`。上传前将两个 HTTPS 域名都加入微信公众平台的 `request`、`uploadFile`、`downloadFile` 合法域名。 [微信网络文档](https://developers.weixin.qq.com/miniprogram/dev/framework/ability/network.html)
 4. 在与小程序共用后端数据的网页后台打开机构的「登记码」。配置了微信发码时，可直接用微信「扫一扫」打开教师或家长登记页。小程序内的「扫描机构二维码」也支持相机和相册。教师填写资料并经机构审核启用后，可用同一微信账号进入教师端。家长可扫描家长码，或从已绑定机构的「添加孩子」登记。
 
-未配置公网域名时，可选择「本地真机联调」编译模式，在同一 Wi-Fi 下以真实微信身份使用开发版。未绑定的微信号进入扫码登记页。配置命令和连接验证见 [同一 Wi-Fi 的真机调试](../tuoguan_back/README.md)。
+需要在真机联调本机服务时，可选择「本地真机联调」编译模式，在同一 Wi-Fi 下以真实微信身份使用开发版。未绑定的微信号进入扫码登记页。配置命令和连接验证见 [同一 Wi-Fi 的真机调试](../tuoguan_back/README.md)。
 
 ## 验收场景
 

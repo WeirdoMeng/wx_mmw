@@ -1,5 +1,5 @@
 const config = require('../config')
-const { isDevelopment, localDebugConnection } = require('./local-debug')
+const { getEnvVersion, localDebugConnection } = require('./local-debug')
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const PROOF_IMAGE_BYTES = 2 * 1024 * 1024
@@ -61,11 +61,15 @@ function organizationHint() {
 }
 
 function apiOrigin() {
-  const develop = isDevelopment()
-  const localDebug = localDebugConnection()
+  const version = getEnvVersion()
+  const develop = version === 'develop'
+  const localDebug = develop ? localDebugConnection() : null
   if (localDebug) return localDebug.origin
   const devtools = develop && (wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()).platform === 'devtools'
-  const configured = typeof config.apiOrigin === 'string' ? config.apiOrigin.trim().replace(/\/+$/, '') : ''
+  const origin = typeof version === 'string' && Object.prototype.hasOwnProperty.call(config.apiOrigins, version)
+    ? config.apiOrigins[version]
+    : undefined
+  const configured = typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : ''
   if (devtools && !configured) return 'http://127.0.0.1:3000'
   if (/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(configured)) return configured
   if (devtools && /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(configured)) return configured

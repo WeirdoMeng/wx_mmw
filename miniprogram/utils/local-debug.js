@@ -1,8 +1,12 @@
 let connection = null
 
-function isDevelopment() {
+function getEnvVersion() {
   const account = typeof wx.getAccountInfoSync === 'function' && wx.getAccountInfoSync()
-  return account?.miniProgram?.envVersion === 'develop'
+  return account?.miniProgram?.envVersion
+}
+
+function isDevelopment() {
+  return getEnvVersion() === 'develop'
 }
 
 function isPrivateAddress(value) {
@@ -27,4 +31,4 @@ function localDebugConnection() {
   return isDevelopment() ? connection : null
 }
 
-module.exports = { isDevelopment, configureLocalDebug, localDebugConnection }
+module.exports = { getEnvVersion, configureLocalDebug, localDebugConnection }
