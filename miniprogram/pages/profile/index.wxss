@@ -288,6 +288,10 @@
   gap: 17rpx;
 }
 
+.profile-shortcuts--contact {
+  margin-bottom: 17rpx;
+}
+
 .profile-shortcuts .profile-shortcut {
   position: relative;
   isolation: isolate;

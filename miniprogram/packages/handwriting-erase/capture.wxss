@@ -1,0 +1,217 @@
+page {
+  height: 100%;
+  color: #f7f9f6;
+  background: #000;
+  background-image: none;
+}
+
+.worksheet-shell {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.worksheet-shell button,
+.worksheet-shell button[disabled] {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  line-height: inherit;
+}
+
+.worksheet-shell button::after { border: 0; }
+.worksheet-shell button[disabled] { opacity: .5; }
+
+.worksheet-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 0 10rpx;
+  box-sizing: content-box;
+  background: #000;
+}
+
+.worksheet-shell .worksheet-back { display: flex; align-items: center; justify-content: center; min-width: 88rpx; min-height: 44px; }
+.worksheet-back image { width: 48rpx; height: 48rpx; }
+.worksheet-shell .worksheet-flash { position: absolute; bottom: 0; min-width: 44px; }
+
+.worksheet-camera-stage {
+  position: relative;
+  display: block;
+  min-height: 0;
+  flex: 1 1 0;
+  width: 100%;
+  background: #000;
+}
+
+.worksheet-camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.worksheet-camera-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.worksheet-camera-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20rpx;
+  padding: 28rpx;
+  box-sizing: border-box;
+  font-size: 27rpx;
+  text-align: center;
+}
+
+.worksheet-guide {
+  position: absolute;
+  display: block;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.worksheet-camera-tip {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 48rpx;
+  color: #fff;
+  font-size: 36rpx;
+  line-height: 48rpx;
+  text-align: center;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .8);
+}
+
+.worksheet-camera-tip--first { margin-top: -48rpx; }
+
+.worksheet-footer {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 46rpx;
+  padding: 0 18rpx env(safe-area-inset-bottom);
+}
+
+.worksheet-mode { color: #3799ff; text-align: center; font-size: 32rpx; line-height: 94rpx; }
+
+.worksheet-camera-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: 14rpx;
+}
+
+.worksheet-shell button.worksheet-tool {
+  display: flex;
+  min-width: 88rpx;
+  min-height: 44px;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4rpx;
+  color: #ccc;
+  font-size: 20rpx;
+}
+
+.worksheet-tool image { width: 48rpx; height: 48rpx; }
+.worksheet-tool .worksheet-album { width: 56rpx; height: 56rpx; }
+.worksheet-flash text { color: #fff; }
+
+.worksheet-shell button.worksheet-shutter {
+  display: flex;
+  width: 128rpx;
+  height: 128rpx;
+  min-width: 54px;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.worksheet-shutter-face { display: block; width: 100%; height: 100%; }
+.worksheet-shutter-face--busy { opacity: .65; }
+
+.worksheet-import-actions {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  white-space: nowrap;
+}
+
+.worksheet-control--capturing { visibility: hidden; }
+
+.worksheet-shell button.worksheet-batch {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2rpx;
+  /* 给超出缩略图的半个角标留出按钮内部空间，保持缩略图原位。 */
+  margin: -16rpx -16rpx 0 0;
+  padding: 16rpx 16rpx 0 0;
+  border-radius: 0;
+}
+
+.worksheet-thumbnail {
+  position: relative;
+  width: 70rpx;
+  height: 70rpx;
+}
+
+.worksheet-thumbnail image { display: block; width: 100%; height: 100%; border-radius: 8rpx; }
+
+.worksheet-limit {
+  position: absolute;
+  right: -16rpx;
+  top: -16rpx;
+  z-index: 1;
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 16rpx;
+  box-sizing: border-box;
+  color: #fff;
+  background: #3799ff;
+  font-size: 20rpx;
+  line-height: 32rpx;
+  text-align: center;
+}
+
+.worksheet-submit {
+  width: 72rpx;
+  border-radius: 8rpx;
+  background: #3799ff;
+  color: #fff;
+  font-size: 20rpx;
+  line-height: 34rpx;
+  text-align: center;
+}
+
+.worksheet-shell .worksheet-secondary {
+  min-height: 44px;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  color: #f7f9f6;
+  background: #263830;
+  font-size: 28rpx;
+  font-weight: 600;
+}

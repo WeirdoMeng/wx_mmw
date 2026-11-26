@@ -1,0 +1,255 @@
+<canvas id="solving-canvas" class="solving-canvas" type="2d" />
+
+<template name="solutionParts">
+  <view class="result-text">
+    <block wx:for="{{parts}}" wx:key="id" wx:for-item="part">
+      <scroll-view wx:if="{{part.rows}}" class="result-table-scroll" scroll-x show-scrollbar="{{false}}">
+        <view class="result-table" style="width:{{part.columns * 150}}rpx">
+          <view wx:for="{{part.rows}}" wx:key="id" wx:for-item="row" class="result-table-row {{row.id === 0 ? 'result-table-row--heading' : ''}}">
+            <text wx:for="{{row.cells}}" wx:key="id" wx:for-item="cell" user-select class="result-table-cell">{{cell.text}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <scroll-view wx:elif="{{part.src && part.display}}" class="result-math-scroll" scroll-x show-scrollbar="{{false}}"
+        style="height:{{part.height + 8}}px">
+        <image src="{{part.src}}" class="result-formula result-formula--display" mode="aspectFit"
+          style="width:{{part.width}}px;height:{{part.height}}px" aria-label="{{part.text}}"
+          data-question="{{question}}" data-section="{{section}}" data-part="{{part.id}}" data-path="{{part.src}}" binderror="onFormulaError" />
+      </scroll-view>
+      <image wx:elif="{{part.src}}" src="{{part.src}}" class="result-formula result-formula--inline" mode="aspectFit"
+        style="width:{{part.width}}px;height:{{part.height}}px" aria-label="{{part.text}}"
+        data-question="{{question}}" data-section="{{section}}" data-part="{{part.id}}" data-path="{{part.src}}" binderror="onFormulaError" />
+      <view wx:elif="{{part.lineBreak}}" class="result-line-break {{part.blank ? 'result-line-break--blank' : ''}}" aria-hidden="true"></view>
+      <text wx:else class="result-text-run" user-select>{{part.text}}</text>
+    </block>
+  </view>
+</template>
+
+<view wx:if="{{phase === 'capture'}}" class="capture">
+  <view class="viewfinder">
+    <camera wx:if="{{cameraOpen}}" class="live-camera" mode="normal" device-position="back" flash="{{flash}}"
+      data-id="{{cameraId}}" bindinitdone="onCameraReady" binderror="onCameraError" bindstop="onCameraStop">
+      <cover-image wx:if="{{mode === 'multi'}}" class="camera-guide-layer"
+        style="left:4%;top:18%;width:92%;height:72%;" src="/packages/photo-solving/assets/page-frame.png" />
+      <cover-image wx:else class="camera-guide-layer"
+        style="left:1.3%;top:30%;width:97.4%;height:40%;" src="/packages/photo-solving/assets/question-frame.png" />
+      <cover-view wx:if="{{mode === 'cross' && photos.length}}" class="camera-batch-label">解题（跨页题）</cover-view>
+      <cover-view wx:else class="mode-picker" aria-label="拍摄模式">
+        <cover-view wx:for="{{modes}}" wx:key="value"
+          class="mode-button mode-button--{{item.value}} {{item.value === mode ? 'mode-button--selected' : ''}}"
+          data-mode="{{item.value}}" bindtap="changeMode" aria-role="button" aria-pressed="{{item.value === mode}}"
+          aria-disabled="{{busy || capturing || choosing}}">{{item.label}}</cover-view>
+      </cover-view>
+      <cover-view wx:if="{{mode === 'cross' && photos.length}}" class="camera-discard" bindtap="discardCrossParts"
+        aria-role="button" aria-label="返回并清空已拍摄部分" aria-disabled="{{busy || capturing || choosing}}">‹</cover-view>
+      <cover-view class="camera-instruction {{mode === 'single' ? 'camera-instruction--first' : ''}}">
+        {{mode === 'single' ? '平行纸面拍照' : mode === 'multi' ? '确保题目完整' : photos.length >= pageLimit ? '已拍满 ' + pageLimit + ' 个部分，点击去解题' : '拍题目第 ' + (photos.length + 1) + ' 部分'}}
+      </cover-view>
+      <cover-view wx:if="{{mode === 'single'}}" class="camera-instruction camera-instruction--second">题目放入框内识别更准</cover-view>
+    </camera>
+    <view wx:else class="camera-unavailable">
+      <view wx:if="{{mode === 'cross' && photos.length}}" class="camera-batch-label">解题（跨页题）</view>
+      <view wx:else class="mode-picker" aria-label="拍摄模式">
+        <button wx:for="{{modes}}" wx:key="value"
+          class="mode-button mode-button--{{item.value}} {{item.value === mode ? 'mode-button--selected' : ''}}"
+          data-mode="{{item.value}}" bindtap="changeMode" aria-pressed="{{item.value === mode}}"
+          disabled="{{busy || capturing || choosing}}">{{item.label}}</button>
+      </view>
+      <button wx:if="{{mode === 'cross' && photos.length}}" class="camera-discard" bindtap="discardCrossParts"
+        disabled="{{busy || capturing || choosing}}" aria-label="返回并清空已拍摄部分">‹</button>
+      <view class="camera-symbol" aria-hidden="true"><view class="camera-lens"></view></view>
+      <text>{{cameraIssue || '正在打开相机…'}}</text>
+      <button wx:if="{{cameraIssue}}" class="camera-reopen" bindtap="reopenCamera">{{cameraPermission ? '相机设置' : '重新打开'}}</button>
+    </view>
+  </view>
+
+  <text wx:if="{{error}}" class="capture-hint" role="alert">{{error}}</text>
+
+  <view class="capture-controls">
+    <button class="camera-light {{flash === 'torch' ? 'camera-light--active' : ''}}" bindtap="switchFlash"
+      aria-pressed="{{flash === 'torch'}}" disabled="{{busy || !cameraReady || capturing || choosing}}"
+      hover-class="capture-tool--pressed" hover-start-time="0" hover-stay-time="80">
+      <text class="camera-light-icon" aria-hidden="true">ϟ</text>
+      <text>闪光灯</text>
+    </button>
+    <button class="camera-shutter" bindtap="takePhoto" aria-label="拍照" disabled="{{busy || !cameraReady || capturing || choosing || photos.length >= pageLimit}}"
+      hover-class="camera-shutter--pressed" hover-start-time="0" hover-stay-time="80">
+      <view class="shutter-face {{capturing ? 'shutter-face--busy' : ''}}"></view>
+    </button>
+    <view class="capture-actions">
+      <button class="capture-tool" bindtap="openAlbum" disabled="{{busy || choosing || capturing || photos.length >= pageLimit}}"
+        hover-class="capture-tool--pressed" hover-start-time="0" hover-stay-time="80">
+        <view class="album-icon" aria-hidden="true"><view></view></view>
+        <text>相册</text>
+      </button>
+      <button wx:if="{{mode === 'cross' && photos.length}}" class="capture-tool film-next" bindtap="reviewBatch"
+        disabled="{{busy || capturing || choosing}}" hover-class="capture-tool--pressed" hover-start-time="0" hover-stay-time="80"
+        aria-label="已确认{{photos.length}}部分，去解题">
+        <view class="film-item">
+          <image src="{{photos[photos.length - 1]}}" mode="aspectFill" />
+          <text class="film-count">{{photos.length}}</text>
+        </view>
+        <text class="film-label">去解题</text>
+      </button>
+    </view>
+  </view>
+</view>
+
+<view wx:elif="{{phase === 'crop' || phase === 'select'}}" class="review">
+  <view class="review-heading">
+    <text class="review-title">{{phase === 'select' ? (boxes.length ? '已框选 ' + boxes.length + ' 道题，选中拖拽可调整' : '选择题目') : mode === 'cross' && !manual ? '框选题目第 ' + cropNumber + ' 部分' : '框选单题，识别更精确'}}</text>
+    <text wx:if="{{phase === 'select' && !boxes.length}}" class="review-hint">{{cutHint || '点击「手动框选」添加题框'}}</text>
+  </view>
+
+  <view class="editor-stage"
+    catchtouchstart="onCropStart" catchtouchmove="onCropMove" catchtouchend="onCropEnd" catchtouchcancel="onCropEnd">
+    <view class="editor-picture {{cropTurnScale ? 'editor-picture--turning' : ''}}"
+      style="width:{{frame.width}}px;height:{{frame.height}}px;{{cropTurnScale ? 'transform:rotate(90deg) scale(' + cropTurnScale + ');' : ''}}">
+      <image class="editor-photo" src="{{source.path}}" mode="scaleToFill" />
+      <block wx:if="{{phase === 'select'}}" wx:for="{{boxes}}" wx:key="key">
+        <view wx:if="{{index !== activeBoxIndex}}" class="detected-box"
+          data-index="{{index}}" bindtap="toggleBox" aria-role="button" aria-label="调整第{{index + 1}}题题框"
+          style="left:{{item.x * 100}}%;top:{{item.y * 100}}%;width:{{item.width * 100}}%;height:{{item.height * 100}}%;"></view>
+      </block>
+      <view wx:if="{{cropBox && (phase === 'crop' || activeBoxIndex >= 0)}}" class="crop-mask"
+        style="left:{{cropBox.x * 100}}%;top:{{cropBox.y * 100}}%;width:{{cropBox.width * 100}}%;height:{{cropBox.height * 100}}%;"></view>
+      <view wx:if="{{cropBox && (phase === 'crop' || activeBoxIndex >= 0)}}" class="crop-box"
+        style="left:{{cropBox.x * 100}}%;top:{{cropBox.y * 100}}%;width:{{cropBox.width * 100}}%;height:{{cropBox.height * 100}}%;">
+        <view wx:for="{{['nw', 'ne', 'sw', 'se']}}" wx:key="*this" class="crop-handle crop-handle--{{item}}"></view>
+        <block wx:if="{{showHorizontalHandles}}">
+          <view class="crop-edge-handle crop-edge-handle--top"></view>
+          <view class="crop-edge-handle crop-edge-handle--bottom"></view>
+        </block>
+        <block wx:if="{{showVerticalHandles}}">
+          <view class="crop-edge-handle crop-edge-handle--left"></view>
+          <view class="crop-edge-handle crop-edge-handle--right"></view>
+        </block>
+      </view>
+    </view>
+    <view wx:if="{{cropLoupe}}" class="crop-loupe" aria-hidden="true"
+      style="left:{{cropLoupe.left}}px;top:{{cropLoupe.top}}px;width:{{cropLoupe.size}}px;height:{{cropLoupe.size}}px;">
+      <image class="crop-loupe-photo" src="{{source.path}}" mode="scaleToFill"
+        style="left:{{cropLoupe.imageLeft}}px;top:{{cropLoupe.imageTop}}px;width:{{cropLoupe.imageWidth}}px;height:{{cropLoupe.imageHeight}}px;" />
+      <view class="crop-loupe-cross"></view>
+    </view>
+    <view wx:if="{{error || busy}}" class="review-status" aria-live="polite">
+      <text class="{{error ? 'review-error' : 'review-busy'}}">{{error || busyText}}</text>
+    </view>
+  </view>
+
+  <view class="review-toolbar">
+    <view wx:if="{{phase === 'select' && manualSelection}}" class="review-adjustments">
+      <button class="review-small-action" disabled="{{busy}}" bindtap="manualBox">手动框选</button>
+      <button wx:if="{{activeBoxIndex >= 0}}" class="review-small-action" disabled="{{busy}}" bindtap="removeBox">移除第{{activeBoxIndex + 1}}题</button>
+    </view>
+    <view class="review-actions">
+      <button class="review-picture-button" disabled="{{busy}}" bindtap="cropBack" aria-label="{{manual ? '返回选题' : '返回重拍'}}">
+        <image src="/packages/photo-solving/assets/homework_frame_back.png" mode="aspectFit" aria-hidden="true" />
+        <text>返回</text>
+      </button>
+      <button wx:if="{{phase === 'select'}}" class="review-picture-button review-picture-button--confirm" disabled="{{busy || !boxes.length}}" bindtap="solveSelected" aria-label="确认全部题框并开始解题">
+        <image src="/packages/photo-solving/assets/homework_frame_check.png" mode="aspectFit" aria-hidden="true" />
+        <text>确认</text>
+      </button>
+      <button wx:else class="review-picture-button review-picture-button--confirm" disabled="{{busy}}" bindtap="confirmCrop" aria-label="{{manual ? '添加题框' : mode === 'cross' ? '确认片段并继续拍摄' : '开始解题'}}">
+        <image src="/packages/photo-solving/assets/homework_frame_check.png" mode="aspectFit" aria-hidden="true" />
+        <text>确认</text>
+      </button>
+      <button class="review-picture-button" disabled="{{busy}}" bindtap="rotatePhoto" aria-label="旋转图片">
+        <image src="/packages/photo-solving/assets/homework_frame_rotate.png" mode="aspectFit" aria-hidden="true" />
+        <text>旋转</text>
+      </button>
+    </view>
+  </view>
+</view>
+
+<view wx:elif="{{phase === 'result'}}"
+  class="result result--{{sheetLevel || (mode === 'multi' ? 'mid' : 'high')}} {{sheetDragHeight != null ? 'result--dragging' : ''}}">
+  <button class="result-back" bindtap="retake" hover-class="result-back--pressed" aria-label="返回拍照">返回</button>
+  <view class="result-paper-stage">
+    <block wx:if="{{source.path || submitted[selectedIndex] || submitted[0]}}">
+      <image class="result-paper-backdrop" src="{{source.path || submitted[selectedIndex] || submitted[0]}}" mode="aspectFill" aria-hidden="true" />
+      <view wx:if="{{resultImageHeight > 0}}" class="result-paper-frame"
+        style="height:{{resultImageHeight}}px;transform:translateY({{resultImageTop || 0}}px);">
+        <image class="result-question-image" src="{{source.path || submitted[selectedIndex] || submitted[0]}}"
+          mode="scaleToFill" data-path="{{source.path || submitted[selectedIndex] || submitted[0]}}"
+          bindtap="previewQuestion" aria-role="button" aria-label="放大题目图片" />
+        <block wx:if="{{mode === 'multi'}}">
+          <view wx:if="{{boxes[selectedIndex]}}" class="result-paper-mask"
+            style="left:{{boxes[selectedIndex].x * 100}}%;top:{{boxes[selectedIndex].y * 100}}%;width:{{boxes[selectedIndex].width * 100}}%;height:{{boxes[selectedIndex].height * 100}}%;"></view>
+          <view wx:for="{{boxes}}" wx:key="key" class="result-paper-box {{index === selectedIndex ? 'result-paper-box--selected' : ''}}"
+            catchtap="selectQuestion" data-index="{{index}}" aria-role="button" aria-pressed="{{index === selectedIndex}}" aria-label="查看第{{index + 1}}题"
+            style="left:{{item.x * 100}}%;top:{{item.y * 100}}%;width:{{item.width * 100}}%;height:{{item.height * 100}}%;">
+            <text wx:if="{{index === selectedIndex}}" class="result-paper-number">{{index + 1}}</text>
+          </view>
+        </block>
+      </view>
+    </block>
+  </view>
+  <view class="result-sheet" style="{{sheetDragHeight != null ? 'height:' + sheetDragHeight + 'px;' : ''}}">
+    <view class="result-sheet-header">
+      <button class="result-sheet-handle" bindtap="toggleResultSheet"
+        catchtouchstart="onResultSheetTouchStart" catchtouchmove="onResultSheetTouchMove"
+        catchtouchend="onResultSheetTouchEnd" catchtouchcancel="onResultSheetTouchCancel"
+        aria-expanded="{{sheetLevel !== 'low'}}" aria-label="拖动调整解析面板高度">
+        <view class="result-sheet-handle-mark" aria-hidden="true"></view>
+      </button>
+      <scroll-view wx:if="{{mode === 'multi' && results.length}}" class="result-question-strip" scroll-x show-scrollbar="{{false}}"
+        scroll-into-view="{{'question-chip-' + selectedIndex}}" aria-label="题号">
+        <view class="result-question-list">
+          <button wx:for="{{results}}" wx:key="number" id="question-chip-{{index}}"
+            class="result-question-chip {{index === selectedIndex ? 'result-question-chip--selected' : ''}}"
+            data-index="{{index}}" bindtap="selectQuestion" aria-pressed="{{index === selectedIndex}}" aria-label="查看第{{index + 1}}题">{{index + 1}}</button>
+        </view>
+      </scroll-view>
+    </view>
+    <scroll-view class="result-scroll" scroll-y="{{sheetDragHeight == null}}" show-scrollbar="{{false}}"
+      scroll-into-view="{{'answer-begin-' + selectedIndex}}" bindscroll="onAnswerScroll"
+      bindtouchstart="onAnswerTouchStart" bindtouchmove="onAnswerTouchMove"
+      bindtouchend="onAnswerTouchEnd" bindtouchcancel="onAnswerTouchCancel">
+      <block wx:for="{{results}}" wx:key="number">
+        <view wx:if="{{index === selectedIndex}}" id="answer-begin-{{index}}" class="result-card result-active-question">
+          <text wx:if="{{error}}" class="result-error" role="alert">{{error}}</text>
+          <view wx:if="{{item.status === 'complete'}}">
+            <view wx:for="{{item.sections}}" wx:key="id" wx:for-item="section" wx:for-index="sectionIndex"
+              class="{{section.kind === 'answer' ? 'answer-block' : 'learning-block'}}">
+              <text wx:if="{{section.label}}" class="result-label result-section-title">{{section.label}}</text>
+              <template is="solutionParts" data="{{parts: section.parts, question: index, section: sectionIndex}}" />
+            </view>
+          </view>
+          <view wx:elif="{{item.status === 'failed'}}" class="result-failed">
+            <text>{{item.error}}</text>
+            <button class="result-retry" bindtap="retrySolve" data-index="{{index}}" disabled="{{busy}}">重试</button>
+          </view>
+          <view wx:else class="result-working">
+            <view class="activity-dot"></view>
+            <text>{{item.status === 'running' ? busyText : '等待解答'}}</text>
+          </view>
+        </view>
+      </block>
+    </scroll-view>
+    <view class="result-footer">
+      <button class="result-reshoot" bindtap="retake" hover-class="result-reshoot--pressed">{{mode === 'multi' ? '再拍一页' : '再拍一题'}}</button>
+      <text wx:if="{{remainingUses > 0}}" class="result-footer-info">还可直接解题 {{remainingUses}} 次</text>
+    </view>
+  </view>
+</view>
+
+<view wx:elif="{{phase === 'preparing' && source && frame.width && frame.height}}" class="capture-processing">
+  <view class="capture-processing-stage">
+    <view class="capture-processing-image" style="width:{{frame.width}}px;height:{{frame.height}}px;">
+      <image src="{{source.path}}" mode="scaleToFill" aria-label="刚拍摄的照片" />
+      <view class="capture-processing-sweep" aria-hidden="true"></view>
+    </view>
+  </view>
+  <text class="capture-processing-status" role="status">{{busyText}}</text>
+</view>
+
+<view wx:else class="opening">
+  <view wx:if="{{phase !== 'unavailable'}}" class="activity-dot"></view>
+  <text>{{phase === 'loading' ? '正在打开…' : phase === 'preparing' ? busyText : error}}</text>
+  <view wx:if="{{phase === 'unavailable'}}" class="opening-actions">
+    <button wx:if="{{loadRetry}}" class="review-primary" bindtap="loadTool">重试</button>
+    <button class="review-secondary" bindtap="goBack">返回</button>
+  </view>
+</view>

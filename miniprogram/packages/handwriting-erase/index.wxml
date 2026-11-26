@@ -1,0 +1,130 @@
+<view class="erase-page">
+  <view class="erase-system-space" style="height:{{headerTop}}px;"></view>
+  <view class="erase-navigation">
+    <view class="erase-nav-hit erase-nav-back {{busy && !processing ? 'erase-nav-hit--disabled' : ''}}"
+      bindtap="navigateBack" hover-class="erase-nav-hit--pressed" aria-role="button" aria-disabled="{{busy && !processing}}" aria-label="返回">
+      <image class="erase-back-icon" src="./images/back.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+    <view wx:if="{{phase === 'result' && pages.length > 1 && !editing}}" class="erase-pages">
+      <view class="erase-nav-hit {{pageIndex === 0 ? 'erase-nav-hit--disabled' : ''}}"
+        bindtap="turnPage" data-step="-1" hover-class="erase-nav-hit--pressed" aria-role="button" aria-disabled="{{pageIndex === 0}}" aria-label="上一页">
+        <view class="erase-arrow" aria-hidden="true"><view class="erase-chevron erase-chevron--previous"></view></view>
+      </view>
+      <view class="erase-page-counter" aria-label="第 {{pageIndex + 1}} 页，共 {{pages.length}} 页">
+        <text>{{pageIndex + 1}}</text><text class="erase-page-slash">/</text><text>{{pages.length}}</text>
+      </view>
+      <view class="erase-nav-hit {{pageIndex + 1 === pages.length ? 'erase-nav-hit--disabled' : ''}}"
+        bindtap="turnPage" data-step="1" hover-class="erase-nav-hit--pressed" aria-role="button" aria-disabled="{{pageIndex + 1 === pages.length}}" aria-label="下一页">
+        <view class="erase-arrow" aria-hidden="true"><view class="erase-chevron"></view></view>
+      </view>
+    </view>
+    <text wx:else class="erase-nav-title">{{editing ? '编辑题框' : selecting ? '选择题目' : '手写擦除'}}</text>
+    <view wx:if="{{editing}}" class="erase-nav-hit erase-nav-right erase-nav-done" bindtap="commitEditing"
+      hover-class="erase-nav-hit--pressed" aria-role="button" aria-label="完成编辑">完成</view>
+    <view wx:elif="{{phase === 'result' && pages.length > 1 && !selecting}}"
+      class="erase-nav-hit erase-nav-right {{busy || cutLoading ? 'erase-nav-hit--disabled' : ''}}"
+      bindtap="removePage" hover-class="erase-nav-hit--pressed" aria-role="button" aria-disabled="{{busy || cutLoading}}" aria-label="删除此页">
+      <image class="erase-delete-icon" src="./images/delete-page.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+  </view>
+
+  <view wx:if="{{phase !== 'result'}}" class="erase-empty">
+    <text wx:if="{{phase === 'loading' || busy}}" class="erase-muted" role="status">{{busyText || '正在打开…'}}</text>
+    <block wx:elif="{{phase === 'unavailable'}}">
+      <text class="erase-muted" role="alert">{{error}}</text>
+      <button wx:if="{{loadRetry}}" class="erase-button erase-button--primary" bindtap="loadTool">重试</button>
+    </block>
+    <block wx:else>
+      <text wx:if="{{error}}" class="erase-error" role="alert">{{error}}</text>
+      <button class="erase-button erase-button--primary" bindtap="pickPhotos">拍摄试卷</button>
+      <button class="erase-empty-album" data-source="album" bindtap="pickPhotos">相册</button>
+    </block>
+  </view>
+
+  <block wx:else>
+    <swiper class="erase-swiper" current="{{pageIndex}}" bindchange="changePage" duration="220" disable-touch="{{editing || comparing}}" aria-label="试卷分页">
+      <swiper-item wx:for="{{pages}}" wx:key="key" class="erase-slide {{index === pageIndex ? 'erase-slide--active' : ''}}">
+        <view class="erase-paper-stage">
+          <view class="erase-sheet {{item.status === 'failed' ? 'erase-sheet--failed' : ''}}"
+            style="{{index === pageIndex && frame ? 'width:' + frame.width + 'px;height:' + frame.height + 'px' : 'width:100%;height:100%'}}">
+            <view class="erase-image-clip">
+              <image class="erase-paper" src="{{(index === pageIndex && comparing) || !item.path || item.status === 'revealing' ? item.original : item.path}}" mode="aspectFit"
+                aria-label="{{'第 ' + (index + 1) + ' 页试卷'}}" />
+              <view wx:if="{{item.status === 'working'}}" class="erase-scan"><view class="erase-scan-line"></view></view>
+              <image wx:if="{{item.status === 'revealing'}}" class="erase-paper erase-reveal" src="{{item.path}}" mode="aspectFit" />
+            </view>
+            <view wx:if="{{item.status === 'failed' || (item.status === 'pending' && !busy)}}" class="erase-paper-error">
+              <text>{{item.status === 'failed' ? '擦除失败' : '尚未擦除'}}</text>
+              <text wx:if="{{item.error}}" class="erase-paper-error-detail">{{item.error}}</text>
+              <button class="erase-paper-retry" bindtap="retryPage" disabled="{{busy || selecting || index !== pageIndex}}">{{item.status === 'failed' ? '重试' : '开始擦除'}}</button>
+            </view>
+            <view wx:if="{{selecting && index === pageIndex && frame && item.path}}" class="erase-selection-frame {{editing ? 'erase-selection-frame--editing' : ''}}">
+              <view wx:if="{{editing}}" class="erase-editor-touch" catchtouchstart="startBox" catchtouchmove="moveBox"
+                catchtouchend="finishBox" catchtouchcancel="cancelBox">
+                <view wx:if="{{!editBoxId}}" class="erase-editor-shade"></view>
+                <view wx:for="{{editorBoxes}}" wx:for-item="box" wx:key="id" class="erase-question erase-question--editor {{box.id === editBoxId ? 'erase-question--active' : ''}}"
+                  style="left:{{box.x * 100}}%;top:{{box.y * 100}}%;width:{{box.width * 100}}%;height:{{box.height * 100}}%;">
+                  <block wx:if="{{box.id === editBoxId}}">
+                    <view class="erase-grip erase-grip--nw"></view><view class="erase-grip erase-grip--ne"></view>
+                    <view class="erase-grip erase-grip--sw"></view><view class="erase-grip erase-grip--se"></view>
+                    <block wx:if="{{box.width * frame.width >= 56}}">
+                      <view class="erase-edge erase-edge--n"></view><view class="erase-edge erase-edge--s"></view>
+                    </block>
+                    <block wx:if="{{box.height * frame.height >= 56}}">
+                      <view class="erase-edge erase-edge--w"></view><view class="erase-edge erase-edge--e"></view>
+                    </block>
+                  </block>
+                </view>
+              </view>
+              <block wx:else>
+              <view wx:for="{{item.boxes}}" wx:for-item="box" wx:key="id" class="erase-question {{box.number ? 'erase-question--selected' : ''}}"
+                style="left:{{box.x * 100}}%;top:{{box.y * 100}}%;width:{{box.width * 100}}%;height:{{box.height * 100}}%;"
+                data-id="{{box.id}}" catchtap="toggleQuestion" aria-role="button"
+                aria-label="{{box.number ? '取消选择第 ' + box.number + ' 题' : '选择题目'}}">
+                <text wx:if="{{box.number}}" class="erase-question-number" aria-hidden="true">{{box.number}}</text>
+                <view wx:else class="erase-question-add" aria-hidden="true"></view>
+              </view>
+              </block>
+            </view>
+          </view>
+        </view>
+      </swiper-item>
+    </swiper>
+
+    <view class="erase-info-row">
+      <text wx:if="{{editing}}" class="erase-muted">拖动题框移动，拖动右下角调整大小</text>
+      <text wx:elif="{{busyText}}" class="erase-muted" role="status">{{busyText}}</text>
+      <text wx:elif="{{error}}" class="erase-error" role="alert">{{error}}</text>
+      <text wx:elif="{{selecting && cutLoading}}" class="erase-muted" role="status">正在识别题框…</text>
+      <text wx:elif="{{selecting && cutError}}" class="erase-error" role="alert">{{cutError}}</text>
+      <text wx:elif="{{selecting && pages[pageIndex].boxesLoaded && !pages[pageIndex].boxes.length}}" class="erase-muted">未识别到题框，可点「编辑选框」添加。</text>
+      <button wx:elif="{{!selecting && !busy && pages[pageIndex].status === 'done'}}" class="erase-original {{comparing ? 'erase-original--active' : ''}}"
+        bindtouchstart="compareOriginal" bindtouchend="stopComparing" bindtouchcancel="stopComparing" aria-label="按住查看原图">
+        <view class="erase-original-icon"><view></view></view><text>原图</text>
+      </button>
+    </view>
+
+    <view class="erase-footer {{!editing && !selecting && !hasSettledPage ? 'erase-footer--pending' : ''}}">
+      <block wx:if="{{editing}}">
+        <button class="erase-button erase-button--outline" bindtap="deleteBox" disabled="{{!editBoxId}}">
+          <image src="./images/delete-box.png" mode="aspectFit" />删除选中题框
+        </button>
+        <button class="erase-button erase-button--primary" bindtap="addBox">
+          <image src="./images/add-box.png" mode="aspectFit" />新增题框
+        </button>
+      </block>
+      <block wx:elif="{{selecting}}">
+        <button class="erase-edit-button" bindtap="enterEditing" disabled="{{busy || cutLoading || !pages[pageIndex].path}}">
+          <image src="./images/edit-box.png" mode="aspectFit" /><text>编辑选框</text>
+        </button>
+        <button class="erase-button erase-button--primary" bindtap="exportQuestions" disabled="{{busy || cutLoading || !selectedQuestions.length}}">
+          {{selectedQuestions.length ? '导出题目（' + selectedQuestions.length + '）' : '导出题目'}}
+        </button>
+      </block>
+      <block wx:else>
+        <button class="erase-button erase-button--secondary" bindtap="enterSelection" disabled="{{busy || pages[pageIndex].status !== 'done'}}">选题导出</button>
+        <button class="erase-button erase-button--primary" bindtap="exportAll" disabled="{{(busy && !processing) || !hasSettledPage}}">全部导出</button>
+      </block>
+    </view>
+  </block>
+</view>

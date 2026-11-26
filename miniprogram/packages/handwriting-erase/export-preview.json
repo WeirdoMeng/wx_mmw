@@ -1,0 +1,7 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "预览",
+  "backgroundColor": "#f6f7f9",
+  "backgroundTextStyle": "dark",
+  "disableScroll": true
+}

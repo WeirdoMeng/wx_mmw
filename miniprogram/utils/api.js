@@ -6,6 +6,8 @@ const PROOF_IMAGE_BYTES = 2 * 1024 * 1024
 const FINANCE_PREFIX = '/api/v1/finance'
 const MEAL_EXPENSE_PREFIX = '/api/v1/meal-expenses'
 const STORY_PREFIX = '/api/v1/stories'
+const PHOTO_SOLVING_PREFIX = '/api/v1/tools/photo-solving'
+const HANDWRITING_ERASE_PREFIX = '/api/v1/tools/handwriting-erase'
 const MAX_LOCAL_PREVIEWS = 80
 const localPreviewFiles = new Map()
 const MEDIA_READERS = {
@@ -351,6 +353,47 @@ function renderToolPdfPage({ bytes, toolKey, categoryId }, page) {
   }, currentScope())
 }
 
+function requestPhotoSolving(action, filePath, categoryId, scope = currentScope(), submissionId) {
+  if (action !== 'cut' && action !== 'solve') throw new TypeError('Invalid photo solving action')
+  return authenticated('uploadFile', PHOTO_SOLVING_PREFIX + '/' + action, {
+    filePath, name: 'image',
+    formData: action === 'solve' ? { categoryId, submissionId } : { categoryId },
+    timeout: 90000,
+  }, scope)
+}
+
+function requestPhotoSolvingAccess(action, categoryId, submissionId, scope = currentScope()) {
+  if (action !== 'prepare' && action !== 'reward') throw new TypeError('Invalid photo-solving access action')
+  return authenticated('request', PHOTO_SOLVING_PREFIX + '/' + action, {
+    method: 'POST', data: { categoryId, submissionId },
+  }, scope)
+}
+
+function requestHandwritingErase(filePath, categoryId, submissionId, scope = currentScope()) {
+  return authenticated('uploadFile', HANDWRITING_ERASE_PREFIX + '/erase', {
+    filePath, name: 'image', formData: { categoryId, submissionId }, timeout: 90000,
+  }, scope)
+}
+
+function requestHandwritingCut(filePath, categoryId, scope = currentScope()) {
+  return authenticated('uploadFile', HANDWRITING_ERASE_PREFIX + '/cut', {
+    filePath, name: 'image', formData: { categoryId }, timeout: 90000,
+  }, scope)
+}
+
+function requestHandwritingRecognition(filePath, categoryId, scope = currentScope()) {
+  return authenticated('uploadFile', HANDWRITING_ERASE_PREFIX + '/recognize', {
+    filePath, name: 'image', formData: { categoryId }, timeout: 45000,
+  }, scope)
+}
+
+function requestHandwritingEraseAccess(action, categoryId, submissionId, scope = currentScope()) {
+  if (action !== 'prepare' && action !== 'reward') throw new TypeError('Invalid handwriting erase access action')
+  return authenticated('request', HANDWRITING_ERASE_PREFIX + '/' + action, {
+    method: 'POST', data: { categoryId, submissionId },
+  }, scope)
+}
+
 async function uploadProof(endpoint, path) {
   const expected = currentScope()
   const filePath = await compressImageForUpload(path, PROOF_IMAGE_BYTES)
@@ -366,5 +409,7 @@ function uploadMealExpenseProof(path) {
 }
 
 module.exports = { request, uploadImages, setRequestOrganization, rememberOrganization, usesLocalApi, ServiceError, renderToolPdfPage,
+  requestPhotoSolving, requestPhotoSolvingAccess,
+  requestHandwritingErase, requestHandwritingCut, requestHandwritingRecognition, requestHandwritingEraseAccess, compressImageForUpload,
   FINANCE_PREFIX, financeTransport, uploadFinanceProof, MEAL_EXPENSE_PREFIX, mealExpenseTransport, uploadMealExpenseProof,
   listStories, getStory, localStoryCover, storyAudioSource }

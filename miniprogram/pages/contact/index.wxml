@@ -1,0 +1,63 @@
+<view class="contact-page">
+  <view class="contact-hero">
+    <text class="contact-brand">托管中心</text>
+    <view class="contact-hero-main">
+      <view class="contact-title" aria-role="heading">
+        <text class="contact-title-line">托管日常，</text>
+        <text class="contact-title-line">一处记录</text>
+      </view>
+      <image class="contact-notebook" src="./images/notebook.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+    <text class="contact-intro">连接托管机构、老师和家长，把作业、反馈、餐食和托管动态记在一起。</text>
+  </view>
+
+  <view class="contact-support">
+    <view class="contact-support-heading">
+      <view class="contact-support-icon"><image src="/images/ui/message.png" mode="aspectFit" aria-hidden="true" /></view>
+      <view class="contact-support-text">
+        <text class="contact-support-title" aria-role="heading">联系项目团队</text>
+        <text class="contact-support-description">机构开通、使用咨询与功能反馈</text>
+      </view>
+    </view>
+    <view wx:if="{{qrImage && !qrFailed}}" class="contact-qr-row">
+      <view class="contact-qr-frame">
+        <image class="contact-qr" src="{{qrImage}}" mode="aspectFit" style="{{qrStyle}}" show-menu-by-longpress="{{true}}"
+          aria-label="项目团队微信好友二维码" binderror="onQrError" />
+      </view>
+      <view class="contact-qr-details">
+        <text class="contact-qr-label">长按二维码打开微信名片</text>
+        <button class="mmw-button contact-qr-button" bindtap="onPreviewQr">放大二维码</button>
+      </view>
+    </view>
+    <text wx:elif="{{qrFailed}}" class="contact-note" aria-live="polite">{{wechatId ? '二维码暂时无法显示，可以复制微信号搜索。' : '二维码暂时无法显示，请稍后再试。'}}</text>
+    <view wx:if="{{wechatId}}" class="contact-wechat-row">
+      <view class="contact-wechat-details">
+        <text class="contact-wechat-label">微信号</text>
+        <text class="contact-wechat-value" user-select="{{true}}">{{wechatId}}</text>
+        <text class="contact-wechat-hint">在微信「添加朋友」中搜索</text>
+      </view>
+      <button class="mmw-button mmw-button--primary contact-copy" bindtap="onCopyWechat">复制微信号</button>
+    </view>
+    <text wx:if="{{!qrImage && !wechatId}}" class="contact-note">微信联系方式暂未公布。</text>
+  </view>
+
+  <view class="contact-platforms">
+    <text class="contact-section-title" aria-role="heading">两端怎么用</text>
+    <view class="contact-platform">
+      <view class="contact-platform-icon"><image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" /></view>
+      <view class="contact-platform-details">
+        <text class="contact-platform-name" aria-role="heading">Web 管理后台</text>
+        <text class="contact-platform-audience">面向机构管理人员</text>
+        <text class="contact-platform-copy">审核登记、管理学生档案、分配老师、绑定家长，也能查看作业反馈并管理财务和餐食费用。</text>
+      </view>
+    </view>
+    <view class="contact-platform">
+      <view class="contact-platform-icon contact-platform-icon--mini"><image src="/images/ui/homework.png" mode="aspectFit" aria-hidden="true" /></view>
+      <view class="contact-platform-details">
+        <text class="contact-platform-name" aria-role="heading">微信小程序</text>
+        <text class="contact-platform-audience">面向老师与家长</text>
+        <text class="contact-platform-copy">老师可以记录作业反馈、发布托管动态。家长可以提交作业、查看反馈、日常动态和每周菜谱。机构开启后，还可使用拍照解题、手写擦除等工具。</text>
+      </view>
+    </view>
+  </view>
+</view>

@@ -20,7 +20,10 @@
     "pages/camera/index"
   ],
   "subPackages": [
-    { "root": "packages/rmb-practice", "pages": ["index"] }
+    { "root": "pages/contact", "pages": ["index"] },
+    { "root": "packages/rmb-practice", "pages": ["index"] },
+    { "root": "packages/photo-solving", "pages": ["index"] },
+    { "root": "packages/handwriting-erase", "pages": ["index", "capture", "export-preview"] }
   ],
   "window": {
     "backgroundColor": "#f4f7ee",

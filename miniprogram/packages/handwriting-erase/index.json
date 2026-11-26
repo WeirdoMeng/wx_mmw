@@ -1,0 +1,7 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "手写擦除",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#f6f7f9",
+  "disableScroll": true
+}

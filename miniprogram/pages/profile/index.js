@@ -303,6 +303,10 @@ Page({
     if (this.data.role === 'teacher') wx.navigateTo({ url: '/pages/students/index' })
   },
 
+  onOpenContact() {
+    wx.navigateTo({ url: '/pages/contact/index' })
+  },
+
   onOpenReview() {
     const { role, teacher, organizationId } = this.data
     if (role === 'teacher' && teacher?.canReviewEnrollment === true && organizationId) {

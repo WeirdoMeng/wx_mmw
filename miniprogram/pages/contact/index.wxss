@@ -1,0 +1,212 @@
+page {
+  background-image: none;
+}
+
+.contact-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24rpx var(--gutter) calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.contact-hero {
+  overflow: hidden;
+  min-width: 0;
+  padding: 32rpx 36rpx 34rpx;
+  border-radius: var(--radius);
+  color: var(--surface);
+  background: var(--stage);
+}
+
+.contact-brand {
+  display: block;
+  color: var(--lime);
+  font-size: 26rpx;
+  font-weight: 650;
+}
+
+.contact-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-top: 10rpx;
+}
+
+.contact-title {
+  display: block;
+  font-size: 58rpx;
+  font-weight: 750;
+  line-height: 1.16;
+}
+
+.contact-title-line { display: block; }
+
+.contact-notebook {
+  display: block;
+  flex: 0 0 auto;
+  width: 214rpx;
+  height: 161rpx;
+}
+
+.contact-intro {
+  display: block;
+  max-width: 35em;
+  margin-top: 14rpx;
+  color: #e9f0e5;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.contact-support {
+  margin-top: 24rpx;
+  padding: 27rpx;
+  border: 2rpx solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+
+.contact-support-heading,
+.contact-qr-row,
+.contact-wechat-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.contact-support-icon,
+.contact-platform-icon {
+  display: grid;
+  flex: none;
+  width: 80rpx;
+  height: 80rpx;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--tint);
+}
+
+.contact-support-icon image,
+.contact-platform-icon image {
+  display: block;
+  width: 43rpx;
+  height: 43rpx;
+}
+
+.contact-support-text,
+.contact-qr-details,
+.contact-wechat-details,
+.contact-platform-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-support-title,
+.contact-platform-name {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.contact-support-description,
+.contact-platform-audience,
+.contact-wechat-label,
+.contact-wechat-hint {
+  display: block;
+  margin-top: 4rpx;
+  color: var(--muted);
+  font-size: 25rpx;
+}
+
+.contact-qr-row,
+.contact-wechat-row,
+.contact-note {
+  margin-top: 23rpx;
+  padding-top: 21rpx;
+  border-top: 2rpx solid var(--line);
+}
+
+.contact-note {
+  display: block;
+  color: var(--muted);
+  font-size: 26rpx;
+}
+
+.contact-qr-frame {
+  position: relative;
+  flex: none;
+  width: 224rpx;
+  height: 224rpx;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.contact-qr {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.contact-qr-label,
+.contact-wechat-value {
+  display: block;
+  font-size: 29rpx;
+  font-weight: 650;
+}
+
+.contact-wechat-value {
+  overflow-wrap: anywhere;
+}
+
+.contact-page button.contact-qr-button,
+.contact-page button.contact-copy {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding-right: 24rpx;
+  padding-left: 24rpx;
+  font-size: 27rpx;
+  white-space: nowrap;
+}
+
+.contact-page button.contact-qr-button {
+  margin-top: 12rpx;
+}
+
+.contact-platforms {
+  margin-top: 42rpx;
+  padding: 0 6rpx;
+}
+
+.contact-section-title {
+  display: block;
+  margin-bottom: 3rpx;
+  font-size: 36rpx;
+  font-weight: 750;
+}
+
+.contact-platform {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+  padding: 23rpx 0;
+}
+
+.contact-platform + .contact-platform {
+  border-top: 2rpx solid var(--line);
+}
+
+.contact-platform-icon--mini {
+  background: var(--warm);
+}
+
+.contact-platform-copy {
+  display: block;
+  margin-top: 10rpx;
+  color: var(--ink);
+  font-size: 28rpx;
+  line-height: 1.65;
+}

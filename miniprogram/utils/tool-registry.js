@@ -1,6 +1,8 @@
 const { WRITING_MODES } = require('./writing-tools')
 
 const RMB_TOOL_KEY = 'rmb-practice'
+const PHOTO_SOLVING_TOOL_KEY = 'photo-solving'
+const HANDWRITING_ERASE_TOOL_KEY = 'handwriting-erase'
 
 const BUILTIN_TOOLS = new Map([
   ['focus-timer', { name: '专注计时', icon: 'timer', tint: 'mint' }],
@@ -12,6 +14,8 @@ const BUILTIN_TOOLS = new Map([
   ['sst-make', { name: '算术题生成', icon: 'homework', localIcon: '/images/tool-icons/sst-make.png', tint: 'lime' }],
   ['sd-make', { name: '数独生成', icon: 'homework', localIcon: '/images/tool-icons/sd-make.png', tint: 'lime' }],
   [RMB_TOOL_KEY, { name: '认识人民币', icon: 'school', localIcon: '/images/tool-icons/rmb-practice.png', tint: 'sand' }],
+  [PHOTO_SOLVING_TOOL_KEY, { name: '拍照解题', icon: 'homework', localIcon: '/images/tool-icons/photo-solving.png', tint: 'mint' }],
+  [HANDWRITING_ERASE_TOOL_KEY, { name: '试卷手写擦除', icon: 'document', localIcon: '/images/tool-icons/handwriting-erase.png', tint: 'sand' }],
   ['pybz', { name: '拼音标注', icon: 'document', localIcon: '/images/tool-icons/pybz.png', tint: 'sand' }],
   ['kpyxhz', { name: '看拼音写汉字', icon: 'homework', localIcon: '/images/tool-icons/kpyxhz.png', tint: 'sand' }],
   ...WRITING_MODES.map(({ key, name }) => ['zitie-' + key, {
@@ -31,9 +35,15 @@ function isStoryTool(key) {
   return key === 'story-library' || key === 'idiom-stories'
 }
 
-function rmbPracticeUrl(org, categoryId) {
-  return '/packages/rmb-practice/index?org=' + encodeURIComponent(org) +
+function toolPackageUrl(key, org, categoryId) {
+  if (key !== RMB_TOOL_KEY && key !== PHOTO_SOLVING_TOOL_KEY && key !== HANDWRITING_ERASE_TOOL_KEY) return null
+  const page = key === HANDWRITING_ERASE_TOOL_KEY ? 'capture' : 'index'
+  return '/packages/' + key + '/' + page + '?org=' + encodeURIComponent(org) +
     '&categoryId=' + encodeURIComponent(categoryId)
+}
+
+function rmbPracticeUrl(org, categoryId) {
+  return toolPackageUrl(RMB_TOOL_KEY, org, categoryId)
 }
 
 function rmbPracticeSettings({
@@ -63,4 +73,7 @@ function toolPresentation({ key, name, icon, iconUrl }) {
   }
 }
 
-module.exports = { RMB_TOOL_KEY, isToolKey, isStoryTool, rmbPracticeUrl, rmbPracticeSettings, toolPresentation }
+module.exports = {
+  RMB_TOOL_KEY, PHOTO_SOLVING_TOOL_KEY, HANDWRITING_ERASE_TOOL_KEY, isToolKey, isStoryTool, toolPackageUrl,
+  rmbPracticeUrl, rmbPracticeSettings, toolPresentation,
+}

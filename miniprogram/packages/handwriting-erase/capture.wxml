@@ -1,0 +1,56 @@
+<view class="worksheet-shell">
+  <view class="worksheet-header" style="padding-top:{{topInset}}px;height:{{navHeight}}px;">
+    <button class="worksheet-back" bindtap="back" disabled="{{choosing || closing}}" aria-label="关闭">
+      <image src="./images/camera-close.png" mode="aspectFit" />
+    </button>
+    <button class="worksheet-tool worksheet-flash {{capturing ? 'worksheet-control--capturing' : ''}}" style="right:{{menuWidth + 8}}px;"
+      bindtap="switchFlash" disabled="{{!cameraReady || capturing || choosing || closing}}" aria-pressed="{{flash === 'torch'}}">
+      <image src="{{flash === 'torch' ? './images/camera-flash.png' : './images/camera-flash-off.png'}}" mode="aspectFit" />
+      <text>闪光灯</text>
+    </button>
+  </view>
+
+  <view class="worksheet-camera-stage">
+    <camera wx:if="{{cameraOpen}}" class="worksheet-camera" mode="normal" device-position="back" flash="{{flash}}"
+      style="{{cameraGuide ? 'top:' + cameraGuide.top + 'px;height:' + cameraGuide.height + 'px;' : ''}}"
+      data-id="{{cameraId}}" bindinitdone="onCameraReady" binderror="onCameraError" bindstop="onCameraStop">
+      <cover-image wx:if="{{cameraGuide}}" class="worksheet-guide"
+        src="/packages/handwriting-erase/images/camera-guide.png" aria-hidden="true" />
+      <block wx:if="{{cameraGuide && !capturing}}">
+        <cover-view class="worksheet-camera-tip worksheet-camera-tip--first" style="top:{{cameraGuide.center}}px;">平行纸面拍照</cover-view>
+        <cover-view class="worksheet-camera-tip" style="top:{{cameraGuide.center}}px;">可连续拍摄多页</cover-view>
+      </block>
+    </camera>
+    <view wx:else class="worksheet-camera-placeholder">
+      <text role="status">{{choosing ? '正在打开相册…' : error || '正在打开相机…'}}</text>
+      <button wx:if="{{error}}" class="worksheet-secondary" bindtap="reopenCamera">{{permission ? '相机设置' : '重新打开'}}</button>
+    </view>
+  </view>
+
+  <view class="worksheet-footer" style="{{cameraGuide ? 'top:-' + cameraGuide.footerOffset + 'px;' : ''}}">
+    <text class="worksheet-mode {{capturing ? 'worksheet-control--capturing' : ''}}">手写擦除</text>
+    <view class="worksheet-camera-actions">
+      <button class="worksheet-tool {{capturing || !photos.length ? 'worksheet-control--capturing' : ''}}" bindtap="clearBatch"
+        disabled="{{capturing || choosing || closing || !photos.length}}">
+        <image src="./images/camera-clear.png" mode="aspectFit" /><text>返回</text>
+      </button>
+      <button class="worksheet-shutter" bindtap="takePhoto" aria-label="拍照"
+        disabled="{{!cameraReady || capturing || choosing || closing || photos.length >= limit}}">
+        <image class="worksheet-shutter-face {{capturing ? 'worksheet-shutter-face--busy' : ''}}" src="./images/camera-shutter.png" mode="aspectFit" />
+      </button>
+      <view class="worksheet-import-actions {{capturing ? 'worksheet-control--capturing' : ''}}">
+        <button class="worksheet-tool" bindtap="openAlbum" disabled="{{capturing || choosing || closing || photos.length >= limit}}">
+          <image src="./images/camera-album.png" class="worksheet-album" mode="aspectFit" aria-hidden="true" />
+          <text>导入图片</text>
+        </button>
+        <button wx:if="{{photos.length}}" class="worksheet-batch" bindtap="confirmBatch" disabled="{{capturing || choosing || closing}}">
+          <view class="worksheet-thumbnail">
+            <image src="{{photos[photos.length - 1]}}" mode="aspectFill" />
+            <text class="worksheet-limit" aria-live="polite">{{photos.length}}</text>
+          </view>
+          <text class="worksheet-submit">去手写</text>
+        </button>
+      </view>
+    </view>
+  </view>
+</view>

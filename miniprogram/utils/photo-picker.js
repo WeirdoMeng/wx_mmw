@@ -1,5 +1,7 @@
 const MAX_PHOTOS = 20
+const MAX_WORKSHEET_PAGES = 5
 const CAMERA_RESULT = 'photoCaptureResult'
+const WORKSHEET_CAPTURE_ACCEPTED = 'worksheetCaptureAccepted'
 
 function pick(method, options) {
   return new Promise((resolve, reject) => {
@@ -31,16 +33,27 @@ async function chooseAlbum(limit) {
   return uniquePaths(paths, count)
 }
 
-function openCamera(limit) {
+function openPhotoPage(url, limit) {
   return new Promise((resolve, reject) => {
     wx.navigateTo({
-      url: '/pages/camera/index?limit=' + limit,
+      url,
       events: {
         [CAMERA_RESULT]: (paths) => resolve(uniquePaths(Array.isArray(paths) ? paths : [], limit)),
       },
       fail: reject,
     })
   })
+}
+
+function openCamera(limit) {
+  return openPhotoPage('/pages/camera/index?limit=' + limit, limit)
+}
+
+function openWorksheetCapture(limit, source = 'camera') {
+  const count = Math.min(MAX_WORKSHEET_PAGES, limit)
+  if (!Number.isInteger(count) || count < 1) return Promise.resolve([])
+  const entry = source === 'album' ? 'album' : 'camera'
+  return openPhotoPage('/packages/handwriting-erase/capture?limit=' + count + '&source=' + entry, count)
 }
 
 async function choosePhotos(count) {
@@ -52,4 +65,7 @@ async function choosePhotos(count) {
   return option.tapIndex === 1 ? chooseAlbum(limit) : []
 }
 
-module.exports = { MAX_PHOTOS, CAMERA_RESULT, choosePhotos }
+module.exports = {
+  MAX_PHOTOS, MAX_WORKSHEET_PAGES, CAMERA_RESULT, WORKSHEET_CAPTURE_ACCEPTED,
+  choosePhotos, chooseAlbum, openCamera, openWorksheetCapture,
+}

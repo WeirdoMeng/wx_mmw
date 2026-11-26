@@ -15,6 +15,13 @@
   </view>
 
   <view class="profile-content">
+    <view wx:if="{{!loading && !error && role}}" class="profile-shortcuts profile-shortcuts--contact">
+      <button class="profile-shortcut" bindtap="onOpenContact" hover-class="profile-shortcut--pressed">
+        <view class="profile-menu-icon"><image src="/images/ui/message.png" mode="aspectFit" aria-hidden="true" /></view>
+        <text class="profile-item-title">联系我们</text>
+        <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
+      </button>
+    </view>
     <view wx:if="{{loading || error}}" class="profile-message">
       <text aria-live="polite">{{error || '正在加载资料'}}</text>
       <button wx:if="{{error}}" class="mmw-button mmw-button--white" bindtap="onShow">重试</button>
