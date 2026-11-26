@@ -1,5 +1,7 @@
 function canUseTools(session) {
-  return Boolean(session?.organization?.id && ['parent', 'teacher'].includes(session.role) && session.toolsEnabled === true)
+  if (session?.toolsEnabled !== true) return false
+  if (session.role === 'guest') return !session.organization?.id
+  return Boolean(session.organization?.id && ['parent', 'teacher'].includes(session.role))
 }
 
 function syncTab(page, selected, role = 'guest', hidden = false) {

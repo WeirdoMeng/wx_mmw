@@ -1,0 +1,23 @@
+<view wx:if="{{visible}}" class="membership-prompt-overlay" catchtouchmove="keepPosition">
+  <view class="membership-prompt-shade" bindtap="dismiss" aria-hidden="true"></view>
+  <view class="membership-prompt" aria-role="dialog" aria-label="开通实用工具终身会员">
+    <view class="membership-prompt-cover">
+      <image class="membership-prompt-illustration" src="/images/ui/tool-membership-banner.jpg"
+        mode="aspectFill" aria-hidden="true" />
+      <view class="membership-prompt-heading">
+        <text class="membership-prompt-title">实用工具终身会员</text>
+        <text class="membership-prompt-benefits">终身免广告 · 工具不限次</text>
+      </view>
+    </view>
+    <view class="membership-prompt-actions">
+      <view class="membership-prompt-quote">
+        <view class="membership-prompt-price" aria-label="{{price}} 元">
+          <text class="membership-prompt-symbol">¥</text><text>{{price}}</text>
+        </view>
+        <text class="membership-prompt-once">一次开通</text>
+      </view>
+      <button class="membership-prompt-buy" hover-class="membership-prompt-buy--pressed" bindtap="checkout">立即开通</button>
+      <button class="membership-prompt-close" hover-class="membership-prompt-close--pressed" bindtap="dismiss">暂不开通</button>
+    </view>
+  </view>
+</view>

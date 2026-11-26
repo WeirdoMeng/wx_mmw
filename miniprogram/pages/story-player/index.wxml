@@ -6,3 +6,4 @@
     <button wx:if="{{error}}" class="story-player-back" bindtap="goBack">返回</button>
   </view>
 </view>
+<membership-reward-popup />

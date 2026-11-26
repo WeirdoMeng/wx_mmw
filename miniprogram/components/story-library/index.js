@@ -1,7 +1,8 @@
 const { listStories, getStory, localStoryCover, storyAudioSource } = require('../../utils/api')
-const { shouldPlayToolAd, startToolAd } = require('../../utils/tool-rewarded-ad')
+const { shouldPlayToolAd, startToolAd, MEMBER_AD_EXEMPT } = require('../../utils/tool-rewarded-ad')
 const { runToolActionWithAd } = require('../../utils/tool-action-ad')
 const { fillShortList } = require('../../utils/list-pagination')
+const { canUseTools } = require('../../utils/navigation')
 
 const PAGE_SIZE = 12
 const BUSY_MESSAGE = '正在准备音频…'
@@ -106,10 +107,10 @@ Component({
   },
   methods: {
     isAvailable(requireVisible = true) {
-      if (!this._active || (requireVisible && !this._visible) || !this._scope?.id || !this.data.categoryId) return false
+      if (!this._active || (requireVisible && !this._visible) || !this._scope || !this.data.categoryId) return false
       const app = getApp()
       const scope = app.getRequestScope()
-      return scope.id === this._scope.id && scope.revision === this._scope.revision && app.globalData.session?.toolsEnabled === true
+      return scope.id === this._scope.id && scope.revision === this._scope.revision && canUseTools(app.globalData.session)
     },
 
     async loadPage(page, keyword) {
@@ -230,7 +231,7 @@ Component({
     backToStories() {
       this.closePlayer()
       wx.navigateBack({
-        fail: () => wx.switchTab({ url: getApp().globalData.session?.toolsEnabled ? '/pages/tools/index' : '/pages/home/index' }),
+        fail: () => wx.switchTab({ url: canUseTools(getApp().globalData.session) ? '/pages/tools/index' : '/pages/home/index' }),
       })
     },
 
@@ -328,7 +329,9 @@ Component({
           'player.transcript': toolKey === 'idiom-stories' ? story.transcript || '' : '',
           ...(story.coverId !== coverId || !coverUrl ? { 'player.coverId': story.coverId, 'player.coverUrl': story.coverUrl } : {}),
         })
-        if (shouldPlayToolAd(story, role)) {
+        const playAd = await shouldPlayToolAd(story, role)
+        if (!canStart()) return
+        if (playAd) {
           this.setData({ 'player.message': '正在加载激励视频…' })
           let completed = false
           let failure = null
@@ -339,11 +342,13 @@ Component({
               this.setData({ 'player.status': 'adReady', 'player.message': '激励视频已就绪' })
             }) : undefined
             request.ad = startToolAd(canStart, { waitForDisplay })
-            completed = await request.ad.done === true
+            const outcome = await request.ad.done
+            completed = outcome === true || outcome === MEMBER_AD_EXEMPT
             if (!completed) failure = request.ad.getFailure()
           } catch (error) {
             failure = { code: error?.errCode ?? error?.code }
           } finally {
+            request.confirmAd?.(false)
             request.ad = null
             request.confirmAd = null
           }
@@ -356,7 +361,7 @@ Component({
           }
           if (!canStart()) return
           if (!completed) throw new Error(adFailureMessage(failure))
-          this.setData({ 'player.message': BUSY_MESSAGE })
+          this.setData({ 'player.status': 'loading', 'player.message': BUSY_MESSAGE })
         }
         const source = await storyAudioSource(story.audioUrl)
         if (!canStart()) return

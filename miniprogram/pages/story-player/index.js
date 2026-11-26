@@ -1,4 +1,5 @@
 const { isStoryTool, isToolKey } = require('../../utils/tool-registry')
+const { canUseTools } = require('../../utils/navigation')
 
 function decodeKeyword(value) {
   if (typeof value !== 'string') return ''
@@ -9,17 +10,16 @@ function decodeKeyword(value) {
 Page({
   data: { ready: false, error: '' },
 
-  async onLoad({ toolKey, categoryId, storyId, org, page, keyword } = {}) {
+  async onLoad({ toolKey, categoryId, storyId, org = '', page, keyword } = {}) {
     const app = getApp()
-    if (!isStoryTool(toolKey) || !isToolKey(categoryId) || !isToolKey(storyId) || !org || app.getRequestScope().id !== org) {
+    if (!isStoryTool(toolKey) || !isToolKey(categoryId) || !isToolKey(storyId) || app.getRequestScope().id !== org) {
       this.setData({ error: '这个故事当前不可用。' })
       return
     }
     try {
       const session = await app.ensureSession({ refresh: true })
       if (this._closed) return
-      if (session?.organization?.id !== org || session.toolsEnabled !== true ||
-          !['parent', 'teacher'].includes(session.role)) {
+      if (!canUseTools(session) || app.getRequestScope().id !== org) {
         this.setData({ error: '这个故事当前不可用。' })
         return
       }
@@ -40,7 +40,7 @@ Page({
 
   goBack() {
     wx.navigateBack({
-      fail: () => wx.switchTab({ url: getApp().globalData.session?.toolsEnabled ? '/pages/tools/index' : '/pages/home/index' }),
+      fail: () => wx.switchTab({ url: canUseTools(getApp().globalData.session) ? '/pages/tools/index' : '/pages/home/index' }),
     })
   },
 })

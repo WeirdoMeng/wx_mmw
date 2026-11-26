@@ -1,0 +1,80 @@
+@import "../profile/cards.wxss";
+@import "../profile/fields.wxss";
+
+.profile-children {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24rpx 28rpx 28rpx;
+  padding-bottom: calc(28rpx + env(safe-area-inset-bottom));
+}
+
+.profile-children__actions {
+  margin-bottom: 20rpx;
+}
+
+.profile-children .profile-group + .profile-group {
+  margin-top: 24rpx;
+}
+
+.profile-row--heading {
+  min-height: 110rpx;
+  background: var(--tint);
+}
+
+.profile-file {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  min-width: 0;
+}
+
+.profile-file-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 66rpx;
+  width: 66rpx;
+  height: 66rpx;
+  border-radius: 22rpx;
+  background: var(--surface);
+}
+
+.profile-file-icon image {
+  width: 33rpx;
+  height: 33rpx;
+}
+
+.profile-group-title {
+  min-width: 0;
+  font-weight: 730;
+  overflow-wrap: anywhere;
+}
+
+.profile-group .profile-edit {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8rpx;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 8rpx 19rpx;
+  border-radius: 58rpx;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 4rpx 0 rgba(32, 90, 64, .13);
+  font-size: 25rpx;
+  font-weight: 720;
+}
+
+.profile-edit image {
+  width: 27rpx;
+  height: 27rpx;
+}
+
+.profile-edit-student {
+  display: block;
+  margin-bottom: 24rpx;
+  color: var(--muted);
+  font-size: 27rpx;
+  line-height: 1.4;
+}

@@ -1,4 +1,3 @@
-<import src="./fields.wxml" />
 <view class="profile-page mmw-safe-bottom">
   <view class="profile-header profile-header--{{role}}" style="padding-top: {{topInset}}px">
     <view class="profile-toolbar" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
@@ -15,81 +14,56 @@
   </view>
 
   <view class="profile-content">
-    <view wx:if="{{!loading && !error && role}}" class="profile-shortcuts profile-shortcuts--contact">
+    <view wx:if="{{loading || error}}" class="profile-message">
+      <text aria-live="polite">{{error || '正在加载资料'}}</text>
+      <button wx:if="{{error}}" class="mmw-button mmw-button--white" bindtap="onShow">重试</button>
+    </view>
+    <view wx:elif="{{role === 'teacher' && teacher && (teacher.name || teacher.phone)}}" class="profile-group">
+      <view wx:if="{{teacher.name}}" class="profile-row">
+        <text>教师姓名</text><text class="profile-value">{{teacher.name}}</text>
+      </view>
+      <view wx:if="{{teacher.phone}}" class="profile-row">
+        <text>联系电话</text><text class="profile-value">{{teacher.phone}}</text>
+      </view>
+    </view>
+    <view wx:if="{{!loading && !error && role}}" class="profile-shortcuts">
       <button class="profile-shortcut" bindtap="onOpenContact" hover-class="profile-shortcut--pressed">
         <view class="profile-menu-icon"><image src="/images/ui/message.png" mode="aspectFit" aria-hidden="true" /></view>
         <text class="profile-item-title">联系我们</text>
         <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
       </button>
-    </view>
-    <view wx:if="{{loading || error}}" class="profile-message">
-      <text aria-live="polite">{{error || '正在加载资料'}}</text>
-      <button wx:if="{{error}}" class="mmw-button mmw-button--white" bindtap="onShow">重试</button>
-    </view>
-    <view wx:elif="{{role === 'parent'}}" class="profile-children">
-      <view wx:for="{{children}}" wx:for-item="child" wx:key="id" class="profile-group">
-        <view class="profile-row profile-row--heading">
-          <view class="profile-file">
-            <view class="profile-file-icon"><image src="/images/ui/child.png" mode="aspectFit" aria-hidden="true" /></view>
-            <text class="profile-group-title">{{child.name}}</text>
-          </view>
-          <button class="profile-edit" bindtap="onEdit" data-id="{{child.id}}" aria-label="编辑{{child.name}}的资料">
-            <image src="/images/ui/edit.png" mode="aspectFit" aria-hidden="true" />
-            <text>编辑资料</text>
-          </button>
-        </view>
-        <view wx:for="{{child.rows}}" wx:key="key" class="profile-row">
-          <text>{{item.label}}</text>
-          <text class="profile-value">{{item.value}}</text>
-        </view>
-      </view>
-      <view wx:if="{{!children.length && !childrenHasMore}}" class="profile-message">
-        <text aria-live="polite">{{childrenLoading ? '正在加载孩子资料' : (childrenError || '暂无孩子资料')}}</text>
-        <button wx:if="{{childrenError}}" class="mmw-button mmw-button--white" bindtap="onRetryChildren">重试</button>
-      </view>
-      <view wx:elif="{{childrenError || childrenLoading}}" class="profile-pagination">
-        <text wx:if="{{childrenError}}" aria-live="polite" class="profile-pagination-error">{{childrenError}}</text>
-        <button wx:if="{{childrenError}}" class="mmw-button mmw-button--white" bindtap="onRetryChildren" disabled="{{childrenLoading}}">重试加载</button>
-        <text wx:else class="profile-value" aria-live="polite">正在加载孩子资料…</text>
-      </view>
-      <view wx:elif="{{childrenHasMore}}" id="profile-children-pagination" style="height: 1px;" aria-hidden="true" />
-    </view>
-    <view wx:elif="{{role === 'teacher'}}" class="profile-shortcuts">
-      <view wx:if="{{teacher && (teacher.name || teacher.phone)}}" class="profile-group">
-        <view wx:if="{{teacher.name}}" class="profile-row">
-          <text>教师姓名</text><text class="profile-value">{{teacher.name}}</text>
-        </view>
-        <view wx:if="{{teacher.phone}}" class="profile-row">
-          <text>联系电话</text><text class="profile-value">{{teacher.phone}}</text>
-        </view>
-      </view>
-      <button class="profile-shortcut profile-shortcut--students" bindtap="onOpenStudents" hover-class="profile-shortcut--pressed">
-        <view class="profile-menu-icon"><image src="/images/ui/people.png" mode="aspectFit" aria-hidden="true" /></view>
-        <text class="profile-item-title">我的学生</text>
+      <button wx:if="{{role === 'guest'}}" class="profile-shortcut" bindtap="onOpenRegistration" hover-class="profile-shortcut--pressed">
+        <view class="profile-menu-icon"><image src="/images/ui/scan-qr.png" mode="aspectFit" aria-hidden="true" /></view>
+        <text class="profile-item-title">扫码登记</text>
         <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
       </button>
-      <button wx:if="{{teacher.canReviewEnrollment === true}}" class="profile-shortcut" bindtap="onOpenReview" hover-class="profile-shortcut--pressed">
-        <view class="profile-menu-icon"><image src="/images/ui/review.png" mode="aspectFit" aria-hidden="true" /></view>
-        <text class="profile-item-title">审核</text>
+      <button wx:if="{{role === 'parent'}}" class="profile-shortcut" bindtap="onOpenChildren" hover-class="profile-shortcut--pressed">
+        <view class="profile-menu-icon"><image src="/images/ui/child.png" mode="aspectFit" aria-hidden="true" /></view>
+        <text class="profile-item-title">我的孩子</text>
         <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
       </button>
-      <button wx:if="{{teacher.canManageFinance === true}}" class="profile-shortcut" bindtap="onOpenFinance" hover-class="profile-shortcut--pressed">
-        <view class="profile-menu-icon"><image src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" /></view>
-        <text class="profile-item-title">财务管理</text>
-        <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
-      </button>
-      <button wx:if="{{teacher.canManageMealExpenses === true}}" class="profile-shortcut" bindtap="onOpenMealExpenses" hover-class="profile-shortcut--pressed">
-        <view class="profile-menu-icon"><image src="/images/ui/meal.png" mode="aspectFit" aria-hidden="true" /></view>
-        <text class="profile-item-title">餐食费用</text>
-        <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
-      </button>
-    </view>
-    <view wx:if="{{!loading && !error && role === 'parent'}}" class="profile-group profile-group--organizations">
-      <button class="profile-row profile-menu" bindtap="onAddChild">
-        <view class="profile-menu-icon"><image src="/images/ui/add-person.png" mode="aspectFit" aria-hidden="true" /></view>
-        <text class="profile-item-title">添加孩子</text>
-        <image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
-      </button>
+      <block wx:if="{{role === 'teacher'}}">
+        <button class="profile-shortcut profile-shortcut--students" bindtap="onOpenStudents" hover-class="profile-shortcut--pressed">
+          <view class="profile-menu-icon"><image src="/images/ui/people.png" mode="aspectFit" aria-hidden="true" /></view>
+          <text class="profile-item-title">我的学生</text>
+          <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
+        </button>
+        <button wx:if="{{teacher.canReviewEnrollment === true}}" class="profile-shortcut" bindtap="onOpenReview" hover-class="profile-shortcut--pressed">
+          <view class="profile-menu-icon"><image src="/images/ui/review.png" mode="aspectFit" aria-hidden="true" /></view>
+          <text class="profile-item-title">审核</text>
+          <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
+        </button>
+        <button wx:if="{{teacher.canManageFinance === true}}" class="profile-shortcut" bindtap="onOpenFinance" hover-class="profile-shortcut--pressed">
+          <view class="profile-menu-icon"><image src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" /></view>
+          <text class="profile-item-title">财务管理</text>
+          <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
+        </button>
+        <button wx:if="{{teacher.canManageMealExpenses === true}}" class="profile-shortcut" bindtap="onOpenMealExpenses" hover-class="profile-shortcut--pressed">
+          <view class="profile-menu-icon"><image src="/images/ui/meal.png" mode="aspectFit" aria-hidden="true" /></view>
+          <text class="profile-item-title">餐食费用</text>
+          <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
+        </button>
+      </block>
     </view>
     <view wx:if="{{!loading && !error && organizationsTotal > 1}}" class="profile-group profile-group--organizations">
       <button class="profile-row profile-menu" bindtap="onChooseOrganization">
@@ -102,8 +76,8 @@
       <text>{{organizationError}}</text>
       <button class="mmw-button mmw-button--white" bindtap="onRetryOrganizations">重新加载机构</button>
     </view>
-    <page-banner-ad wx:if="{{!loading && !error && organizationId && (role === 'teacher' || (role === 'parent' && children.length))}}"
-      placement="profile" blocked="{{editing || choosingOrganization}}" />
+    <page-banner-ad wx:if="{{!loading && !error && (role === 'guest' || (organizationId && (role === 'teacher' || hasChildren)))}}"
+      placement="profile" blocked="{{choosingOrganization}}" />
   </view>
 </view>
 
@@ -132,32 +106,6 @@
           <text wx:else class="profile-value" aria-live="polite">正在加载机构…</text>
         </view>
         <view wx:elif="{{organizationsHasMore}}" id="profile-organizations-pagination" style="height: 1px;" aria-hidden="true" />
-      </view>
-    </scroll-view>
-  </view>
-</view>
-
-<view wx:if="{{!loading && !error && editing}}" class="student-sheet-mask">
-  <view class="student-sheet" aria-role="dialog" aria-label="编辑资料">
-    <view class="student-sheet-header">
-      <text>编辑资料</text>
-      <button class="student-sheet-close" bindtap="onCloseEdit" aria-label="关闭" disabled="{{saving}}">
-        <image src="/images/ui/close.png" mode="aspectFit" />
-      </button>
-    </view>
-    <scroll-view class="student-sheet-scroll student-sheet-scroll--form" scroll-y enhanced show-scrollbar="{{false}}">
-      <view class="student-sheet-content">
-        <text class="profile-edit-student">{{editingStudentName}}</text>
-        <view class="student-editor-section">
-          <text class="student-editor-heading">孩子资料</text>
-          <template is="studentFields" data="{{fields: childFields, form, saving, grades, gradeIndex}}" />
-        </view>
-        <view class="student-editor-section">
-          <text class="student-editor-heading">家长联系</text>
-          <template is="studentFields" data="{{fields: parentFields, form, saving}}" />
-        </view>
-        <text wx:if="{{formError}}" class="student-sheet-error" aria-live="polite">{{formError}}</text>
-        <button class="mmw-button mmw-button--primary student-sheet-submit" bindtap="onSave" loading="{{saving}}" disabled="{{saving}}">保存资料</button>
       </view>
     </scroll-view>
   </view>

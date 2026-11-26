@@ -149,32 +149,29 @@ Page({
     this._publishDraft = null
     this._organizationId = ''
     this._weekRequest = null
-    const showError = error?.code === 'FORBIDDEN' || error?.code === 'ORG_CHANGED'
+    const unbound = !error || error.code === 'NOT_BOUND'
     this.setData({
       authorized: false,
-      role: '',
+      role: unbound ? 'guest' : '',
       organizationName: '托管中心',
       items: [],
       nextCursor: null,
       loading: false,
-      loaded: false,
-      error: showError ? error.message : '',
+      loaded: unbound,
+      error: unbound ? '' : error.message,
       publishForm: null,
       publishing: false,
       publishError: '',
-      weekRows: [],
+      weekRows: unbound ? this.data.week?.days || [] : [],
       hasMenu: false,
       canEditMenu: false,
       menuPhotos: [],
       menuLoading: false,
       menuError: ''
     })
-    if (showError) {
-      if (typeof this.getTabBar === 'function') this.getTabBar()?.setData({ hidden: false })
-    } else {
-      getApp().setSession(null)
-      wx.reLaunch({ url: '/pages/index/index' })
-    }
+    const app = getApp()
+    if (error?.code === 'NOT_BOUND' && app.globalData.session?.organization) app.setSession(null)
+    syncTab(this, 1, app.globalData.session?.role || 'guest')
   },
 
   showFeed(type) {
@@ -239,13 +236,15 @@ Page({
 
   onTypeTap(event) {
     const { type } = event.currentTarget.dataset
-    if (!this.data.authorized || (type !== 'menu' && !this._feeds?.[type]) || type === this.data.type) return
+    const { authorized, role } = this.data
+    if ((!authorized && role !== 'guest') || (type !== 'menu' && !this._feeds?.[type]) || type === this.data.type) return
     this.setData({ type })
     wx.pageScrollTo({ scrollTop: 0, duration: 0 })
     if (type === 'menu') {
       this.loadWeek(this.data.week)
       return
     }
+    if (!authorized) return
     this._weekRequest = null
     this.showFeed(type)
     const feed = this._feeds[type]
@@ -278,7 +277,11 @@ Page({
   },
 
   async loadWeek(week, preserve = false) {
-    if (!this.data.authorized || this.data.type !== 'menu' || !week) return
+    if (this.data.type !== 'menu' || !week) return
+    if (!this.data.authorized) {
+      if (this.data.role === 'guest') this.setData({ week, weekRows: week.days })
+      return
+    }
     const current = {}
     this._weekRequest = current
     if (!preserve || this.data.week?.start !== week.start || !this.data.weekRows.length || this.data.menuError) {

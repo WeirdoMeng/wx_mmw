@@ -1,6 +1,7 @@
 const { request } = require('../../utils/api')
 const { todayKey } = require('../../components/mmw-calendar/date')
 const { RMB_TOOL_KEY, isToolKey, rmbPracticeUrl, toolPresentation } = require('../../utils/tool-registry')
+const { canUseTools } = require('../../utils/navigation')
 
 const UNITS = [
   { label: '长度', units: [{ name: '米（m）', rate: 1 }, { name: '千米（km）', rate: 1000 }, { name: '厘米（cm）', rate: .01 }, { name: '毫米（mm）', rate: .001 }] },
@@ -84,10 +85,9 @@ Page({
     try {
       const session = await app.ensureSession({ refresh: true })
       if (!isLatest()) return
-      const organizationId = session?.organization?.id
-      if (!this.data.key || !organizationId || session?.toolsEnabled !== true ||
-          (this._expectedOrganization && organizationId !== this._expectedOrganization) ||
-          !['parent', 'teacher'].includes(session.role)) {
+      const organizationId = session?.organization?.id || ''
+      if (!this.data.key || !canUseTools(session) ||
+          (this._expectedOrganization && organizationId !== this._expectedOrganization)) {
         return this.unavailable()
       }
       const scope = app.getRequestScope()
@@ -96,7 +96,9 @@ Page({
       })
       if (!isLatest()) return
       const current = app.getRequestScope()
-      if (scope.id !== current.id || scope.revision !== current.revision || !enabled || !Array.isArray(categories)) {
+      const latest = app.globalData.session
+      if (scope.id !== current.id || scope.revision !== current.revision || latest?.role !== session.role ||
+          !canUseTools(latest) || enabled !== true || !Array.isArray(categories)) {
         return this.unavailable()
       }
       const category = categories.find(item => (!this._categoryId || item.id === this._categoryId)
@@ -104,10 +106,6 @@ Page({
       const match = category?.tools.find(tool => tool.key === this.data.key)
       if (!match) return this.unavailable()
       if (this.data.key === RMB_TOOL_KEY) {
-        const latest = app.globalData.session
-        if (scope.id !== organizationId || latest?.toolsEnabled !== true || latest.role !== session.role) {
-          return this.unavailable()
-        }
         return this.redirectRmbPractice(scope.id, category.id)
       }
       const tool = toolPresentation(match)
@@ -137,7 +135,7 @@ Page({
     const active = app.getRequestScope()
     const session = app.globalData.session
     return active.id === scope.id && active.revision === scope.revision && session?.role === this._role
-      && session.toolsEnabled === true
+      && canUseTools(session)
   },
 
   unavailable() {
@@ -151,7 +149,7 @@ Page({
 
   goBack() {
     wx.navigateBack({
-      fail: () => wx.switchTab({ url: getApp().globalData.session?.toolsEnabled ? '/pages/tools/index' : '/pages/home/index' }),
+      fail: () => wx.switchTab({ url: canUseTools(getApp().globalData.session) ? '/pages/tools/index' : '/pages/home/index' }),
     })
   },
 

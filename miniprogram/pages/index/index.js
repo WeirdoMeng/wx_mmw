@@ -7,6 +7,7 @@ Page({
 
   onLoad(query = {}) {
     this._incomingCode = query.scene || query.token || ''
+    this._joinOnly = query.join === '1'
   },
 
   onShow() {
@@ -28,6 +29,7 @@ Page({
       wx.showToast({ title: '二维码无法识别', icon: 'none' })
       return
     }
+    if (!this._joinOnly) return goHome()
 
     this._opening = true
     this.setData({ loading: true, connectionError: false })

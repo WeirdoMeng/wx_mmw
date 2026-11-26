@@ -1,6 +1,6 @@
 const { request } = require('./api')
 const { canUseTools } = require('./navigation')
-const { shouldPlayToolAd, startToolAd, toolAdFailureMessage } = require('./tool-rewarded-ad')
+const { shouldPlayToolAd, startToolAd, toolAdFailureMessage, MEMBER_AD_EXEMPT } = require('./tool-rewarded-ad')
 
 function currentPage() {
   const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
@@ -45,14 +45,16 @@ async function runToolActionWithAd(component, {
       return
     }
     if (prepare?.(tool) === false) return
-    if (playAd && shouldPlayToolAd(tool, session.role)) {
+    if (playAd && await shouldPlayToolAd(tool, session.role)) {
+      if (!canStart()) return
       if (confirmAd && await confirmAd(tool) !== true) return
       if (!canStart()) return
       const ad = startToolAd(canStart)
       component._toolActionAd = ad
       component._cancelActionAd = ad.cancel
-      rewarded = await ad.done === true
-      if (!rewarded) {
+      const outcome = await ad.done
+      rewarded = outcome === true
+      if (!rewarded && outcome !== MEMBER_AD_EXEMPT) {
         if (isCurrent()) showError(toolAdFailureMessage(ad.getFailure()))
         return
       }

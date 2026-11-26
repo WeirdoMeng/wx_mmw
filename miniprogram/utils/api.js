@@ -6,6 +6,7 @@ const PROOF_IMAGE_BYTES = 2 * 1024 * 1024
 const FINANCE_PREFIX = '/api/v1/finance'
 const MEAL_EXPENSE_PREFIX = '/api/v1/meal-expenses'
 const STORY_PREFIX = '/api/v1/stories'
+const TOOL_MEMBERSHIP_PREFIX = '/api/v1/tools/membership'
 const PHOTO_SOLVING_PREFIX = '/api/v1/tools/photo-solving'
 const HANDWRITING_ERASE_PREFIX = '/api/v1/tools/handwriting-erase'
 const MAX_LOCAL_PREVIEWS = 80
@@ -21,6 +22,7 @@ const ORGANIZATION_FREE = new Set([
   'getSession', 'listOrganizations', 'selectOrganization',
   'enrollmentInspect', 'enrollmentSubmit',
 ])
+const TOOL_SETTINGS_ACTIONS = new Set(['listTools', 'getBannerSettings'])
 const ORGANIZATION_MESSAGE = '当前机构已变更，请刷新页面后重试。'
 
 class ServiceError extends Error {
@@ -173,22 +175,22 @@ function authToken(origin, expiredToken) {
   return auth.pendingLogin
 }
 
-function assertScope(expected) {
+function assertScope(expected, allowUnbound = false) {
   if (!expected) return
   const current = currentScope()
-  if (!expected.id || expected.id !== current.id || expected.revision !== current.revision) {
+  if ((!allowUnbound && !expected.id) || expected.id !== current.id || expected.revision !== current.revision) {
     throw new ServiceError('ORG_CHANGED', ORGANIZATION_MESSAGE)
   }
 }
 
-async function authenticated(method, path, options, expected) {
+async function authenticated(method, path, options, expected, allowUnbound = false) {
   const origin = apiOrigin()
   const sendWithToken = async (credential) => {
-    assertScope(expected)
+    assertScope(expected, allowUnbound)
     const header = { Authorization: 'Bearer ' + credential }
-    if (expected) header['X-Organization-Id'] = expected.id
+    if (expected?.id) header['X-Organization-Id'] = expected.id
     const data = await send(method, origin, path, { ...options, header })
-    assertScope(expected)
+    assertScope(expected, allowUnbound)
     return data
   }
   const credential = await authToken(origin)
@@ -196,9 +198,13 @@ async function authenticated(method, path, options, expected) {
     return await sendWithToken(credential)
   } catch (error) {
     if (error.status !== 401 && error.code !== 'UNAUTHENTICATED') throw error
-    assertScope(expected)
+    assertScope(expected, allowUnbound)
     return sendWithToken(await authToken(origin, credential))
   }
+}
+
+function toolTransport(method, path, options, scope = currentScope()) {
+  return authenticated(method, path, options, scope, true)
 }
 
 function toolIconPhotos(data, selection) {
@@ -211,10 +217,11 @@ function toolIconPhotos(data, selection) {
 
 function request(action, payload = {}, { feedbackPhotosOnly = false, toolIconPreviews = false } = {}) {
   const expected = ORGANIZATION_FREE.has(action) ? null : currentScope()
+  const allowUnbound = TOOL_SETTINGS_ACTIONS.has(action)
   const response = authenticated('request', '/api/v1/actions', {
     method: 'POST',
     data: { ...payload, action },
-  }, expected)
+  }, expected, allowUnbound)
   const readPhotos = action === 'listTools' && toolIconPreviews
     ? data => toolIconPhotos(data, toolIconPreviews)
     : MEDIA_READERS[action]
@@ -223,10 +230,10 @@ function request(action, payload = {}, { feedbackPhotosOnly = false, toolIconPre
   return response.then(async (data) => {
     const photos = action === 'getDay' && feedbackPhotosOnly ? data.feedback?.images || [] : readPhotos(data)
     for (let offset = 0; offset < photos.length; offset += 4) {
-      assertScope(expected)
+      assertScope(expected, allowUnbound)
       await Promise.all(photos.slice(offset, offset + 4).map((photo) => downloadLocalPhoto(photo, mediaOrigin)))
     }
-    assertScope(expected)
+    assertScope(expected, allowUnbound)
     if (action === 'getWeeklyMenu' && data.menu) data.menu.image = photos[0] || null
     if (action === 'listTools') {
       for (const photo of photos) photo.tool.iconUrl = photo.url
@@ -317,11 +324,15 @@ function mealExpenseTransport(method, path, options) {
 }
 
 function listStories(categoryId, { keyword, page, pageSize, toolKey = 'story-library' }) {
-  return authenticated('request', STORY_PREFIX, { method: 'GET', data: { categoryId, keyword, page, pageSize, toolKey } }, currentScope())
+  return toolTransport('request', STORY_PREFIX, { method: 'GET', data: { categoryId, keyword, page, pageSize, toolKey } })
 }
 
 function getStory(categoryId, id, toolKey = 'story-library') {
-  return authenticated('request', STORY_PREFIX + '/' + encodeURIComponent(id), { method: 'GET', data: { categoryId, toolKey } }, currentScope())
+  return toolTransport('request', STORY_PREFIX + '/' + encodeURIComponent(id), { method: 'GET', data: { categoryId, toolKey } })
+}
+
+function toolMembershipRequest(action, data = {}) {
+  return authenticated('request', TOOL_MEMBERSHIP_PREFIX + '/' + action, { method: 'POST', data })
 }
 
 async function localStoryCover(url, coverId) {
@@ -347,15 +358,15 @@ function renderToolPdfPage({ bytes, toolKey, categoryId }, page) {
   const buffer = bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer
     : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
   const pdfBase64 = wx.arrayBufferToBase64(buffer)
-  return authenticated('request', '/api/v1/tools/pdf-preview', {
+  return toolTransport('request', '/api/v1/tools/pdf-preview', {
     method: 'POST',
     data: { pdfBase64, toolKey, categoryId, page },
-  }, currentScope())
+  })
 }
 
 function requestPhotoSolving(action, filePath, categoryId, scope = currentScope(), submissionId) {
   if (action !== 'cut' && action !== 'solve') throw new TypeError('Invalid photo solving action')
-  return authenticated('uploadFile', PHOTO_SOLVING_PREFIX + '/' + action, {
+  return toolTransport('uploadFile', PHOTO_SOLVING_PREFIX + '/' + action, {
     filePath, name: 'image',
     formData: action === 'solve' ? { categoryId, submissionId } : { categoryId },
     timeout: 90000,
@@ -364,32 +375,32 @@ function requestPhotoSolving(action, filePath, categoryId, scope = currentScope(
 
 function requestPhotoSolvingAccess(action, categoryId, submissionId, scope = currentScope()) {
   if (action !== 'prepare' && action !== 'reward') throw new TypeError('Invalid photo-solving access action')
-  return authenticated('request', PHOTO_SOLVING_PREFIX + '/' + action, {
+  return toolTransport('request', PHOTO_SOLVING_PREFIX + '/' + action, {
     method: 'POST', data: { categoryId, submissionId },
   }, scope)
 }
 
 function requestHandwritingErase(filePath, categoryId, submissionId, scope = currentScope()) {
-  return authenticated('uploadFile', HANDWRITING_ERASE_PREFIX + '/erase', {
+  return toolTransport('uploadFile', HANDWRITING_ERASE_PREFIX + '/erase', {
     filePath, name: 'image', formData: { categoryId, submissionId }, timeout: 90000,
   }, scope)
 }
 
 function requestHandwritingCut(filePath, categoryId, scope = currentScope()) {
-  return authenticated('uploadFile', HANDWRITING_ERASE_PREFIX + '/cut', {
+  return toolTransport('uploadFile', HANDWRITING_ERASE_PREFIX + '/cut', {
     filePath, name: 'image', formData: { categoryId }, timeout: 90000,
   }, scope)
 }
 
 function requestHandwritingRecognition(filePath, categoryId, scope = currentScope()) {
-  return authenticated('uploadFile', HANDWRITING_ERASE_PREFIX + '/recognize', {
+  return toolTransport('uploadFile', HANDWRITING_ERASE_PREFIX + '/recognize', {
     filePath, name: 'image', formData: { categoryId }, timeout: 45000,
   }, scope)
 }
 
 function requestHandwritingEraseAccess(action, categoryId, submissionId, scope = currentScope()) {
   if (action !== 'prepare' && action !== 'reward') throw new TypeError('Invalid handwriting erase access action')
-  return authenticated('request', HANDWRITING_ERASE_PREFIX + '/' + action, {
+  return toolTransport('request', HANDWRITING_ERASE_PREFIX + '/' + action, {
     method: 'POST', data: { categoryId, submissionId },
   }, scope)
 }
@@ -412,4 +423,4 @@ module.exports = { request, uploadImages, setRequestOrganization, rememberOrgani
   requestPhotoSolving, requestPhotoSolvingAccess,
   requestHandwritingErase, requestHandwritingCut, requestHandwritingRecognition, requestHandwritingEraseAccess, compressImageForUpload,
   FINANCE_PREFIX, financeTransport, uploadFinanceProof, MEAL_EXPENSE_PREFIX, mealExpenseTransport, uploadMealExpenseProof,
-  listStories, getStory, localStoryCover, storyAudioSource }
+  listStories, getStory, localStoryCover, storyAudioSource, toolMembershipRequest }

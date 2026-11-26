@@ -7,3 +7,4 @@
     <button wx:elif="{{!loading}}" class="mmw-button mmw-button--white" bindtap="goBack">返回</button>
   </view>
 </view>
+<membership-reward-popup />

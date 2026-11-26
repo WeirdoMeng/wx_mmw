@@ -11,7 +11,8 @@
       <text>第</text><text class="rmb-level-number">{{levelNumber}}</text><text>关</text>
     </view>
     <view class="rmb-progress">
-      <text wx:if="{{source === 'trial' && trialRemaining}}">免费试玩剩 {{trialRemaining}} 关</text>
+      <text wx:if="{{lifetimeMember}}">会员 · 不限关卡</text>
+      <text wx:elif="{{source === 'trial' && trialRemaining}}">免费试玩剩 {{trialRemaining}} 关</text>
       <text wx:elif="{{remaining}}">可继续 {{remaining}} 关</text>
       <text wx:elif="{{trialRemaining}}">免费试玩剩 {{trialRemaining}} 关</text>
       <text wx:elif="{{stage === 'gate'}}">待解锁</text>
@@ -30,18 +31,18 @@
         <text wx:if="{{question.resultMoney}}" class="rmb-result-text">{{question.resultMoney}}</text>
       </view>
       <button class="rmb-action" loading="{{unlocking}}" disabled="{{unlocking}}" hover-class="rmb-press" bindtap="nextLevel">
-        {{rewardReady ? '重试保存' : remaining || trialRemaining ? '下一关' : '开启下一组'}}
+        {{rewardReady ? '重试保存' : lifetimeMember || remaining || trialRemaining ? '下一关' : '开启下一组'}}
       </button>
     </view>
 
     <view wx:elif="{{stage === 'gate'}}" class="rmb-result rmb-gate">
       <view class="rmb-result-content">
-        <view class="rmb-gate-stamp" aria-hidden="true"><view class="rmb-gate-lock" /></view>
+        <view wx:if="{{!lifetimeMember}}" class="rmb-gate-stamp" aria-hidden="true"><view class="rmb-gate-lock" /></view>
         <text class="rmb-result-heading" aria-role="heading">{{cleared ? '继续闯关' : '开始闯关'}}</text>
-        <text class="rmb-result-text">{{cleared ? '开启下一组，可再玩' : '开启首组，可玩'}} {{unlockSize}} 关</text>
+        <text wx:if="{{!lifetimeMember}}" class="rmb-result-text">{{cleared ? '开启下一组，可再玩' : '开启首组，可玩'}} {{unlockSize}} 关</text>
       </view>
       <button class="rmb-action" loading="{{unlocking}}" disabled="{{unlocking}}" hover-class="rmb-press" bindtap="nextLevel">
-        {{rewardReady ? '重试保存' : cleared ? '开启下一组' : '开启首组'}}
+        {{rewardReady ? '重试保存' : lifetimeMember ? '开始练习' : cleared ? '开启下一组' : '开启首组'}}
       </button>
     </view>
 

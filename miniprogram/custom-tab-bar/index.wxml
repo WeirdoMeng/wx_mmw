@@ -1,4 +1,4 @@
-<view class="tab-island {{toolsEnabled ? 'tab-island--tools' : ''}}" wx:if="{{!hidden && role !== 'guest'}}">
+<view class="tab-island {{toolsEnabled ? 'tab-island--tools' : ''}}" wx:if="{{!hidden}}">
   <block wx:for="{{tabs}}" wx:key="id">
     <button wx:if="{{!item.requiresTools || toolsEnabled}}"
       class="tab-item {{selected === item.id ? 'tab-item--active' : ''}}"

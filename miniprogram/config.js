@@ -1,8 +1,10 @@
+const productionOrigin = 'https://app.weirdomeng.cn'
+
 module.exports = {
   apiOrigins: {
     develop: '',
-    trial: 'https://test.weirdomeng.cn',
-    release: 'https://app.weirdomeng.cn',
+    trial: productionOrigin,
+    release: productionOrigin,
   },
   // 仅填写可公开的微信号和个人好友二维码原图路径。
   contact: {

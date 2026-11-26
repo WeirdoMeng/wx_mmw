@@ -1,5 +1,6 @@
 const { request } = require('../../utils/api')
 const { bannerRotation, currentBannerVisit } = require('../../utils/tool-banner-ad')
+const { getToolMembershipStatus, subscribeToolMembershipStatus } = require('../../utils/tool-membership')
 
 const routes = new Map([
   ['tools', 'pages/tools/index'],
@@ -20,7 +21,11 @@ function bannerContext(placement) {
   const app = getApp()
   const { id, revision } = app.getRequestScope()
   const session = app.globalData.session
-  if (!id || session?.organization?.id !== id || !['parent', 'teacher'].includes(session.role)) return ''
+  if (!session) return ''
+  const currentAudience = session.role === 'guest'
+    ? !id && !session.organization
+    : id && session.organization?.id === id && ['parent', 'teacher'].includes(session.role)
+  if (!currentAudience) return ''
   return [placement, id, revision, session.role, currentBannerVisit(placement)].join(':')
 }
 
@@ -39,11 +44,16 @@ Component({
   lifetimes: {
     attached() {
       this._visible = true
+      this._unsubscribeMembership = subscribeToolMembershipStatus(({ lifetimeMember }) => {
+        if (lifetimeMember === true) this.clearAd()
+        else if (this._visible) this.refresh()
+      })
       this.refresh()
     },
     detached() {
       this._visible = false
       this._check = null
+      this._unsubscribeMembership?.()
     },
   },
 
@@ -60,11 +70,15 @@ Component({
   },
 
   methods: {
+    clearAd() {
+      this._check = null
+      this._slotContext = null
+      if (this.data.allowed || this.data.slots.length) this.setData({ allowed: false, slots: [] })
+    },
     async refresh() {
       if (!this._visible) return
       if (this.data.blocked) {
-        this._check = null
-        if (this.data.allowed) this.setData({ allowed: false })
+        this.clearAd()
         return
       }
       const { placement } = this.data
@@ -83,6 +97,12 @@ Component({
       this.setData({ allowed: false, ...(keepSlot ? {} : { slots: [] }) })
 
       try {
+        const { lifetimeMember } = await getToolMembershipStatus()
+        if (this._check !== check || !this._visible || bannerContext(this.data.placement) !== context) return
+        if (lifetimeMember === true) {
+          this.clearAd()
+          return
+        }
         const { banners } = await request('getBannerSettings')
         if (this._check !== check || !this._visible || bannerContext(this.data.placement) !== context) return
         if (banners?.[placement] !== true) {

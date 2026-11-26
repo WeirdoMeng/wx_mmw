@@ -104,6 +104,20 @@ button:focus-visible { outline: 3rpx solid var(--accent); outline-offset: 4rpx; 
 .mmw-muted { color: var(--muted); font-size: 26rpx; line-height: 1.55; }
 .mmw-icon { flex: none; width: 36rpx; height: 36rpx; }
 
+.mmw-organization-bar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 10rpx;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 660;
+}
+
+.mmw-organization-bar image { flex: none; width: 32rpx; height: 32rpx; }
+.mmw-organization-bar text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .mmw-mark {
   display: flex;
   flex: none;

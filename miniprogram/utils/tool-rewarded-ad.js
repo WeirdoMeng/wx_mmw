@@ -1,4 +1,6 @@
 const { createAdRotation } = require('./ad-rotation')
+const { getToolMembershipStatus, subscribeToolMembershipStatus } = require('./tool-membership')
+const { requestMembershipRewardPopup } = require('./membership-reward-popup')
 
 const AD_UNITS = [
   'adunit-1cc44158d2d8e345',
@@ -17,11 +19,13 @@ const rotation = createAdRotation(AD_UNITS, 'mmw.tools.lastRewardedAd')
 const LOAD_TIMEOUT_MS = 20000
 const DISPLAY_TIMEOUT_MS = 10000
 const NON_RETRYABLE_CODES = new Set([1001, 1002, 1005, 1006, 1007, 1008, 1010, 2002])
+const MEMBER_AD_EXEMPT = Symbol('member-ad-exempt')
 
-function shouldPlayToolAd({ adEnabled, adProbability, teacherAdExempt }, role) {
-  return adEnabled === true && !(role === 'teacher' && teacherAdExempt === true)
-    && Number.isInteger(adProbability) && adProbability > 0
-    && adProbability <= 100 && (adProbability === 100 || Math.random() * 100 < adProbability)
+async function shouldPlayToolAd({ adEnabled, adProbability, teacherAdExempt }, role) {
+  if (adEnabled !== true || (role === 'teacher' && teacherAdExempt === true)
+      || !Number.isInteger(adProbability) || adProbability <= 0 || adProbability > 100) return false
+  const { lifetimeMember } = await getToolMembershipStatus()
+  return lifetimeMember !== true && (adProbability === 100 || Math.random() * 100 < adProbability)
 }
 
 function toolAdFailureMessage(failure) {
@@ -36,6 +40,7 @@ function toolAdFailureMessage(failure) {
 
 function startToolAd(canStart, { waitForDisplay } = {}) {
   const adUnitId = rotation.choose()
+  const auth = getApp().getRequestAuth()
   let ad
   let resolve
   let finished = false
@@ -45,6 +50,7 @@ function startToolAd(canStart, { waitForDisplay } = {}) {
   let stageStarted = Date.now()
   let failure = null
   let waiting = null
+  let unsubscribeMembership
   const done = new Promise(complete => { resolve = complete })
 
   function markShown() {
@@ -53,17 +59,18 @@ function startToolAd(canStart, { waitForDisplay } = {}) {
     rotation.remember(adUnitId)
   }
 
-  function finish(rewarded = false) {
+  function finish(outcome = false) {
     if (finished) return
     finished = true
     waiting?.()
+    unsubscribeMembership?.()
     try {
       ad?.offLoad?.(onLoad)
       ad?.offClose?.(onClose)
       ad?.offError?.(onError)
       ad?.destroy?.()
     } catch {}
-    resolve(rewarded === true)
+    resolve(outcome)
   }
 
   function onClose(result) {
@@ -72,6 +79,7 @@ function startToolAd(canStart, { waitForDisplay } = {}) {
     const rewarded = result?.isEnded === true
     if (!rewarded) failure = { code: 'AD_NOT_COMPLETED', message: '', stage: 'show' }
     finish(rewarded)
+    void requestMembershipRewardPopup(auth)
   }
 
   function onLoad() {
@@ -122,7 +130,25 @@ function startToolAd(canStart, { waitForDisplay } = {}) {
     })
   }
 
+  async function readAdPermission(force = false) {
+    const { lifetimeMember } = await getToolMembershipStatus({ force })
+    if (finished || !canStart()) {
+      finish()
+      return false
+    }
+    if (lifetimeMember === true) {
+      finish(MEMBER_AD_EXEMPT)
+      return false
+    }
+    return true
+  }
+
   async function display() {
+    if (!await readAdPermission(true)) return null
+    if (finished || !canStart()) {
+      finish()
+      return null
+    }
     opening = true
     const error = await waitForSdk('show', DISPLAY_TIMEOUT_MS, 'DISPLAY_TIMEOUT')
     if (!finished && !error) markShown()
@@ -132,6 +158,8 @@ function startToolAd(canStart, { waitForDisplay } = {}) {
   async function show() {
     try {
       if (!canStart()) return finish()
+      if (!await readAdPermission()) return
+      if (finished || !canStart()) return finish()
       if (typeof wx.createRewardedVideoAd !== 'function') return fail({ code: 'UNSUPPORTED' })
       ad = wx.createRewardedVideoAd({ adUnitId, multiton: true })
       if (!ad || typeof ad.load !== 'function' || typeof ad.show !== 'function'
@@ -166,8 +194,11 @@ function startToolAd(canStart, { waitForDisplay } = {}) {
     }
   }
 
+  unsubscribeMembership = subscribeToolMembershipStatus(({ lifetimeMember }) => {
+    if (lifetimeMember === true && !opening) finish(MEMBER_AD_EXEMPT)
+  })
   show()
   return { done, cancel: () => finish(), isOpening: () => opening && !finished, getFailure: () => failure }
 }
 
-module.exports = { shouldPlayToolAd, startToolAd, toolAdFailureMessage }
+module.exports = { shouldPlayToolAd, startToolAd, toolAdFailureMessage, MEMBER_AD_EXEMPT }

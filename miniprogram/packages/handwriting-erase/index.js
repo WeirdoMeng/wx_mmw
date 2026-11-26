@@ -4,7 +4,8 @@ const {
 } = require('../../utils/api')
 const { canUseTools } = require('../../utils/navigation')
 const { MAX_WORKSHEET_PAGES, CAMERA_RESULT, WORKSHEET_CAPTURE_ACCEPTED, openWorksheetCapture } = require('../../utils/photo-picker')
-const { startToolAd, toolAdFailureMessage } = require('../../utils/tool-rewarded-ad')
+const { startToolAd, toolAdFailureMessage, MEMBER_AD_EXEMPT } = require('../../utils/tool-rewarded-ad')
+const { getToolMembershipStatus } = require('../../utils/tool-membership')
 const { HANDWRITING_ERASE_TOOL_KEY, isToolKey } = require('../../utils/tool-registry')
 
 const PAGE_LIMIT = MAX_WORKSHEET_PAGES
@@ -109,7 +110,7 @@ Page({
     editing: false, editorBoxes: [], editBoxId: '', headerTop: 26,
   },
 
-  onLoad({ org, categoryId, from } = {}) {
+  onLoad({ org = '', categoryId, from } = {}) {
     this._active = true
     this._organization = org
     this._categoryId = categoryId
@@ -198,7 +199,7 @@ Page({
     const session = app.globalData.session
     const current = app.getRequestScope()
     return Boolean(scope && scope.id === current.id && scope.revision === current.revision
-      && canUseTools(session) && session.organization.id === this._organization)
+      && scope.id === this._organization && canUseTools(session))
   },
 
   handleUnavailable(error) {
@@ -224,7 +225,7 @@ Page({
   async loadTool() {
     const app = getApp()
     const { _organization: org, _categoryId: categoryId } = this
-    if (!isToolKey(org) || !isToolKey(categoryId) || app.getRequestScope().id !== org) return this.showUnavailable()
+    if (!isToolKey(categoryId) || app.getRequestScope().id !== org) return this.showUnavailable()
     const attempt = {}
     this._loadAttempt = attempt
     const latest = () => this._active && this._loadAttempt === attempt
@@ -357,6 +358,12 @@ Page({
     const access = action => requestHandwritingEraseAccess(action, this.data.categoryId, submission.id, this._scope)
     let permit = await access(submission.watched ? 'reward' : 'prepare')
     if (!current()) return false
+    if (permit?.state === 'ad_required' && (await getToolMembershipStatus()).lifetimeMember === true) {
+      if (!current()) return false
+      permit = await access('prepare')
+      if (permit?.state !== 'ready') throw new Error('暂时无法确认会员权益，请重试。')
+    }
+    if (!current()) return false
     if (permit?.state === 'ad_required') {
       const { rewardUses } = permit
       if (!Number.isInteger(rewardUses) || rewardUses < 1) throw new Error('暂时无法读取擦除次数，请重试。')
@@ -370,16 +377,16 @@ Page({
       this.setData({ busyText: '正在加载视频…' })
       const ad = startToolAd(canShow)
       task.ad = ad
-      const watched = await ad.done
+      const outcome = await ad.done
       task.ad = null
       if (!current()) return false
-      if (!watched) {
+      if (outcome !== true && outcome !== MEMBER_AD_EXEMPT) {
         if (ad.getFailure()) throw new Error(toolAdFailureMessage(ad.getFailure()))
         return false
       }
-      submission.watched = true
+      submission.watched = outcome === true
       this.setData({ busyText: '正在确认擦除次数…' })
-      permit = await access('reward')
+      permit = await access(submission.watched ? 'reward' : 'prepare')
     }
     if (!current()) return false
     if (permit?.state !== 'ready') throw new Error('暂时无法确认擦除次数，请重试。')

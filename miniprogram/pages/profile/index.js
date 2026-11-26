@@ -1,7 +1,6 @@
 const { request } = require('../../utils/api')
 const { fillShortList } = require('../../utils/list-pagination')
 const { getNavigationInsets, syncTab, resetHome } = require('../../utils/navigation')
-const { GRADES, FIELDS, CHILD_FIELDS, PARENT_FIELDS, toForm, toStudent, toParent, onFieldInput } = require('./fields')
 
 const PAGE_SIZE = 10
 
@@ -9,20 +8,7 @@ function appendById(previous, items) {
   return [...new Map(previous.concat(items).map(item => [item.id, item])).values()]
 }
 
-function profileRows(student) {
-  const values = toForm(student)
-  return FIELDS.filter(({ key }) => key !== 'name').map(({ key, label }) => ({
-    key,
-    label,
-    value: key === 'age' && values[key] !== ''
-      ? values[key] + ' 岁'
-      : values[key] || (key === 'contact2' ? '选填' : '—')
-  }))
-}
-
 Page({
-  onFieldInput,
-
   data: {
     topInset: 20,
     menuHeight: 44,
@@ -41,22 +27,8 @@ Page({
     switchError: '',
     loading: true,
     error: '',
-    children: [],
-    childrenPage: 0,
-    childrenHasMore: false,
-    childrenLoading: false,
-    childrenError: '',
+    hasChildren: false,
     teacher: null,
-    childFields: CHILD_FIELDS,
-    parentFields: PARENT_FIELDS,
-    grades: ['请选择年级', ...GRADES],
-    gradeIndex: 0,
-    form: {},
-    editing: false,
-    editingStudentId: '',
-    editingStudentName: '',
-    saving: false,
-    formError: ''
   },
 
   onLoad() {
@@ -69,47 +41,44 @@ Page({
     this._loadId = loadId
     const app = getApp()
     const current = app.globalData.session
-    const sameContext = current?.organization?.id === this.data.organizationId && current?.role === this.data.role
+    const sameContext = (current?.organization?.id || '') === this.data.organizationId && current?.role === this.data.role
     syncTab(this, 2, current?.organization ? current.role : 'guest',
-      Boolean(sameContext && (this.data.editing || this.data.choosingOrganization)))
+      Boolean(sameContext && this.data.choosingOrganization))
     const emptyLists = {
       organizations: [], organizationsPage: 0, organizationsTotal: 0, organizationsHasMore: false,
-      children: [], childrenPage: 0, childrenHasMore: false,
     }
     this.setData({
-      organizationsLoading: false, organizationError: '', childrenLoading: false, childrenError: '',
+      organizationsLoading: false, organizationError: '',
       ...(!sameContext ? { ...emptyLists, loading: true, error: '',
         role: '', organizationName: current?.organization?.name || '托管中心',
-        teacher: null, editing: false, choosingOrganization: false } : {}),
+        teacher: null, hasChildren: false, choosingOrganization: false } : {}),
     })
     try {
       const session = await app.ensureSession({ refresh: true })
       if (this._loadId !== loadId) return
       const { role, organization } = session
       if (role === 'guest' || !organization) {
-        this.setData({ role: '', children: [], teacher: null, organizationId: '', organizationName: '托管中心', form: {} })
-        wx.reLaunch({ url: '/pages/index/index' })
+        this.setData({ ...emptyLists, role: 'guest', hasChildren: false, teacher: null, organizationId: '',
+          organizationName: '托管中心', choosingOrganization: false, switchingOrganization: false, switchError: '',
+          loading: false, error: '' })
+        syncTab(this, 2, 'guest')
         return
       }
 
       const changed = this.data.organizationId !== organization.id || this.data.role !== role
-      const invalidEditor = this.data.editing && !session.students?.some(child => child.id === this.data.editingStudentId)
       this.setData({
         ...(changed ? emptyLists : {}),
         role,
         organizationId: organization.id,
         organizationName: organization.name,
-        ...(changed || invalidEditor ? { form: {}, editing: false, editingStudentId: '', editingStudentName: '', saving: false,
-          choosingOrganization: false, switchingOrganization: false, switchError: '' } : {}),
+        ...(changed ? { choosingOrganization: false, switchingOrganization: false, switchError: '' } : {}),
+        hasChildren: role === 'parent' && Boolean(session.students?.length),
         teacher: role === 'teacher' ? session.teacher || null : null,
         loading: false,
         error: ''
       })
-      syncTab(this, 2, role, this.data.editing || this.data.choosingOrganization)
-      await Promise.all([
-        this.loadOrganizations(loadId),
-        role === 'parent' ? this.loadChildren(loadId) : undefined,
-      ])
+      syncTab(this, 2, role, this.data.choosingOrganization)
+      await this.loadOrganizations(loadId)
     } catch (error) {
       if (this._loadId === loadId) this.setData({ loading: false, error: error.message })
     }
@@ -117,49 +86,6 @@ Page({
 
   onUnload() {
     this._loadId = 0
-  },
-
-  async loadChildren(loadId = this._loadId, append = false) {
-    if (!loadId || loadId !== this._loadId || this.data.role !== 'parent' || this.data.childrenLoading) return
-    if (append && !this.data.childrenHasMore) return
-    const page = append ? this.data.childrenPage + 1 : 1
-    this.setData({ childrenLoading: true, childrenError: '' })
-    try {
-      const result = await request('listLinkedStudents', { page, pageSize: PAGE_SIZE })
-      if (this._loadId !== loadId) return
-      const items = result.items.map(student => ({ ...student, rows: profileRows(student) }))
-      this.setData({
-        children: append ? appendById(this.data.children, items) : items,
-        childrenPage: result.page,
-        childrenHasMore: result.hasMore,
-      })
-    } catch (error) {
-      if (this._loadId === loadId) {
-        this._retryChildrenAppend = append
-        this.setData({ childrenError: error.message })
-      }
-    } finally {
-      if (this._loadId === loadId) this.setData({ childrenLoading: false }, () => {
-        fillShortList(this, {
-          edge: '#profile-children-pagination', canLoad: () => this._loadId === loadId && this.canAutoLoadChildren(),
-          load: () => this.onReachBottom(),
-        })
-      })
-    }
-  },
-
-  onRetryChildren() {
-    return this.loadChildren(this._loadId, this._retryChildrenAppend === true)
-  },
-
-  canAutoLoadChildren() {
-    const { role, loading, error, childrenHasMore, childrenLoading, childrenError, editing, choosingOrganization } = this.data
-    return this._loadId && role === 'parent' && childrenHasMore && !loading && !error && !childrenLoading && !childrenError
-      && !editing && !choosingOrganization
-  },
-
-  onReachBottom() {
-    if (this.canAutoLoadChildren()) return this.loadChildren(this._loadId, true)
   },
 
   async loadOrganizations(loadId = this._loadId, append = false) {
@@ -207,7 +133,7 @@ Page({
   },
 
   onChooseOrganization() {
-    if (this.data.loading || this.data.error || this.data.editing || this.data.organizationsTotal < 2) return
+    if (this.data.loading || this.data.error || this.data.organizationsTotal < 2) return
     if (typeof this.getTabBar === 'function') this.getTabBar()?.setData({ hidden: true })
     this.setData({ choosingOrganization: true, switchError: '' }, () => this.fillOrganizations())
   },
@@ -234,68 +160,10 @@ Page({
     }
   },
 
-  onEdit(event) {
-    const { role, children, editing } = this.data
-    if (role !== 'parent' || editing) return
-    const student = children.find(child => child.id === event.currentTarget.dataset.id)
-    if (!student) return
-    if (typeof this.getTabBar === 'function') this.getTabBar()?.setData({ hidden: true })
-    const form = toForm(student)
-    this._initialProfile = form
-    this.setData({
-      form: { ...form }, gradeIndex: GRADES.indexOf(form.grade) + 1,
-      editing: true, editingStudentId: student.id, editingStudentName: student.name, formError: ''
-    })
-  },
-
-  onGradeChange(event) {
-    if (this.data.saving) return
-    const gradeIndex = Number(event.detail.value)
-    if (Number.isInteger(gradeIndex) && this.data.grades[gradeIndex]) {
-      this.setData({ gradeIndex, 'form.grade': GRADES[gradeIndex - 1] || '' })
-    }
-  },
-
-  onCloseEdit() {
-    if (this.data.saving) return
-    this.setData({ editing: false, editingStudentId: '', editingStudentName: '' })
-    syncTab(this, 2, this.data.role)
-  },
-
-  async onSave() {
-    if (!this.data.editing || this.data.saving) return
-    const { organizationId, editingStudentId } = this.data
-    const app = getApp()
-    const session = app.globalData.session
-    if (session?.organization?.id !== organizationId || session.role !== 'parent'
-      || !session.students?.some(child => child.id === editingStudentId)) {
-      this.setData({ formError: '当前绑定已变更，请刷新页面后重试。' })
-      return
-    }
-    const stillEditing = () => this._loadId && this.data.organizationId === organizationId
-      && this.data.editingStudentId === editingStudentId
-    try {
-      const { form } = this.data
-      const initial = this._initialProfile
-      const preserveGrade = form.grade === initial.grade && !GRADES.includes(form.grade)
-      const details = toStudent(form, { preserveGrade })
-      const parent = toParent(form)
-      const studentPatch = Object.fromEntries(
-        Object.entries(details).filter(([key, value]) => String(value) !== initial[key])
-      )
-      this.setData({ saving: true, formError: '' })
-      const { student } = await request('saveProfile', {
-        studentId: editingStudentId, student: studentPatch, parent
-      })
-      if (!stillEditing()) return
-      const children = this.data.children.map(child => child.id === editingStudentId
-        ? { ...student, rows: profileRows(student) } : child)
-      this.setData({ children, saving: false, editing: false, editingStudentId: '', editingStudentName: '' })
-      syncTab(this, 2, this.data.role)
-      wx.showToast({ title: '资料已保存', icon: 'success' })
-      app.ensureSession({ refresh: true }).catch(() => {})
-    } catch (error) {
-      if (stillEditing()) this.setData({ saving: false, formError: error.message })
+  onOpenChildren() {
+    const { role, organizationId, loading, error } = this.data
+    if (role === 'parent' && organizationId && !loading && !error) {
+      wx.navigateTo({ url: '/pages/my-children/index' })
     }
   },
 
@@ -305,6 +173,13 @@ Page({
 
   onOpenContact() {
     wx.navigateTo({ url: '/pages/contact/index' })
+  },
+
+  onOpenRegistration() {
+    const { role, loading, error } = this.data
+    if (role === 'guest' && !loading && !error) {
+      wx.navigateTo({ url: '/pages/index/index?join=1' })
+    }
   },
 
   onOpenReview() {
@@ -325,13 +200,6 @@ Page({
     const { role, teacher, organizationId } = this.data
     if (role === 'teacher' && teacher?.canManageMealExpenses === true && organizationId) {
       wx.navigateTo({ url: '/pages/meal-expenses/index?org=' + encodeURIComponent(organizationId) })
-    }
-  },
-
-  onAddChild() {
-    const { role, organizationId } = this.data
-    if (role === 'parent' && organizationId) {
-      wx.navigateTo({ url: '/pages/register/index?organizationId=' + encodeURIComponent(organizationId) })
     }
   }
 })

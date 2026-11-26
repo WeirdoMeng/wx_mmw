@@ -18,7 +18,7 @@ Page({
   onLoad({ limit, source, org, categoryId } = {}) {
     this._alive = true
     if (org !== undefined || categoryId !== undefined) {
-      this._entry = { org, categoryId, scope: getApp().getRequestScope() }
+      this._entry = { org: org ?? '', categoryId, scope: getApp().getRequestScope() }
     }
     this._initialAlbum = source === 'album'
     const count = Number(limit)
@@ -67,7 +67,7 @@ Page({
     const { org, categoryId, scope } = this._entry
     const app = getApp()
     const current = app.getRequestScope()
-    return isToolKey(org) && isToolKey(categoryId) && org === scope.id && org === current.id
+    return isToolKey(categoryId) && org === scope.id && org === current.id
       && scope.revision === current.revision && canUseTools(app.globalData.session)
   },
 

@@ -1,16 +1,41 @@
 <view class="tools-page mmw-safe-bottom" style="padding-top: {{topInset}}px">
   <view class="tools-shell">
-    <view class="tools-brand" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
-      <image wx:if="{{organizationName}}" src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" />
-      <text>{{organizationName}}</text>
+    <view class="mmw-organization-bar" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
+      <image src="{{organizationName ? '/images/ui/organization.png' : '/images/ui/toolbox.png'}}" mode="aspectFit" aria-hidden="true" />
+      <text>{{organizationName || '实用工具'}}</text>
     </view>
-    <view class="tools-header">
-      <text class="tools-title" aria-role="heading">实用工具</text>
-      <view class="tools-header-symbol" aria-hidden="true">
-        <image src="/images/ui/toolbox.png" mode="aspectFit" />
+    <view wx:if="{{!loading && !error && lifetimeMember}}" class="tools-member-status" aria-live="polite">
+      <image class="tools-member-status-art" src="/images/ui/tool-membership-active.jpg" mode="scaleToFill" aria-hidden="true" />
+      <view class="tools-member-status-content">
+        <view class="tools-member-status-badge">
+          <view class="tools-member-status-dot" aria-hidden="true" />
+          <text>已开通</text>
+        </view>
+        <text class="tools-member-status-name" aria-role="heading">终身会员</text>
+        <text class="tools-member-status-perk">终身免广告 · 工具不限次</text>
       </view>
     </view>
-    <page-banner-ad wx:if="{{categories.length}}" placement="tools" />
+    <view wx:elif="{{!loading && !error && membershipChecked}}" class="tools-membership">
+      <image class="tools-membership-art" src="/images/ui/tool-membership-banner.jpg" mode="scaleToFill" aria-hidden="true" />
+      <view class="tools-membership-content">
+        <text class="tools-membership-title" aria-role="heading">实用工具终身会员</text>
+        <text class="tools-membership-benefits">终身免广告 · 不限次使用</text>
+        <view class="tools-membership-checkout">
+          <view wx:if="{{membershipPrice}}" class="tools-membership-price" aria-label="{{membershipPrice}} 元，一次开通">
+            <text class="tools-membership-currency">¥</text>
+            <text class="tools-membership-amount {{membershipPrice.length > 5 ? 'tools-membership-amount--compact' : ''}}">{{membershipPrice}}</text>
+          </view>
+          <button size="mini" class="tools-membership-button" hover-class="tools-membership-button--pressed"
+            disabled="{{membershipBusy || (!membershipAwaitingConfirmation && ((!membershipPaymentAvailable && !membershipLocalPreview) || !membershipPrice))}}"
+            bindtap="onOpenMembership">
+            {{membershipBusy ? '正在处理' : membershipAwaitingConfirmation ? '查询订单' :
+              (!membershipPaymentAvailable && !membershipLocalPreview) || !membershipPrice ? '暂未开放' :
+              membershipOrderPending && !membershipLocalPreview ? '继续开通' : '立即开通'}}
+          </button>
+        </view>
+      </view>
+    </view>
+    <page-banner-ad wx:if="{{categories.length && !lifetimeMember}}" placement="tools" />
 
     <view wx:if="{{loading || error || !categories.length}}" class="tools-status mmw-surface">
       <text aria-live="polite">{{error || (loading ? '正在加载工具' : '当前没有可用工具')}}</text>

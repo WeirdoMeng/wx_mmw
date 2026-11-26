@@ -5,6 +5,7 @@
     "pages/dynamics/index",
     "pages/tools/index",
     "pages/profile/index",
+    "pages/my-children/index",
     "pages/tool/index",
     "pages/story-player/index",
     "pages/work/index",
@@ -35,7 +36,8 @@
   "usingComponents": {
     "mmw-date-picker": "/components/mmw-date-picker/index",
     "mmw-photos": "/components/mmw-photos/index",
-    "page-banner-ad": "/components/page-banner-ad/index"
+    "page-banner-ad": "/components/page-banner-ad/index",
+    "membership-reward-popup": "/components/membership-reward-popup/index"
   },
   "tabBar": {
     "custom": true,

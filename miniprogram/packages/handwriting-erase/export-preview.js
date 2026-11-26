@@ -78,8 +78,8 @@ Page({
   hasScope() {
     const app = getApp()
     const current = app.getRequestScope()
-    return Boolean(this._scope?.id && current.id === this._scope.id && current.revision === this._scope.revision
-      && canUseTools(app.globalData.session) && app.globalData.session.organization?.id === this._scope.id)
+    return Boolean(this._scope && current.id === this._scope.id && current.revision === this._scope.revision
+      && canUseTools(app.globalData.session))
   },
 
   clearFiles() {

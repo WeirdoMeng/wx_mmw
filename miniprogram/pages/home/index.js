@@ -81,7 +81,9 @@ Page({
     role: '',
     organizationName: '托管中心',
     staff: false,
-    headerInset: 58,
+    topInset: 20,
+    menuHeight: 44,
+    menuWidth: 96,
     date: '',
     dateLabel: '',
     markedDates: [],
@@ -103,6 +105,8 @@ Page({
     picking: false,
     sheet: '',
     studentQuery: '',
+    studentDrawerHeight: 0,
+    studentKeyboardHeight: 0,
     filteredStudents: [],
     studentListLoading: false,
     studentListError: '',
@@ -121,8 +125,8 @@ Page({
     this._studentSequence = 0
     this._disposed = false
     const date = todayKey()
-    const {topInset, navHeight} = getNavigationInsets()
-    this.setData({date, dateLabel: dateLabel(date), headerInset: topInset + navHeight})
+    const {topInset, navHeight, menuWidth} = getNavigationInsets()
+    this.setData({date, dateLabel: dateLabel(date), topInset, menuHeight: navHeight, menuWidth})
   },
 
   onShow() {
@@ -145,7 +149,6 @@ Page({
   onUnload() {
     this._disposed = true
     this.finishShareCover(null)
-    clearTimeout(this._studentSearchTimer)
     this.setTabHidden(false)
   },
 
@@ -154,7 +157,7 @@ Page({
     ++this._daySequence
     const app = getApp()
     const previous = app.globalData.session
-    const sameContext = Boolean(this._organizationId && previous?.organization?.id === this._organizationId
+    const sameContext = Boolean(previous && (previous.organization?.id || '') === this._organizationId
       && previous.role === this.data.role && (this.data.staff || previous.student?.id === this.data.student?.id))
     if (!sameContext || this.data.sessionError) {
       this.finishShareCover(null)
@@ -166,16 +169,14 @@ Page({
     try {
       const session = await app.ensureSession({refresh: true})
       if (this._disposed || sequence !== this._sessionSequence) return
-      if (!session?.organization || session.role === 'guest' || (session.role === 'parent' && !session.student)) {
-        wx.reLaunch({url: '/pages/index/index'})
-        return
-      }
-      const staff = isStaff(session.role)
-      const organization = session.organization
-      const changed = this._organizationId !== organization.id || this.data.role !== session.role
-      const childChanged = !staff && this.data.student?.id !== session.student?.id
+      const organization = session?.organization
+      const staff = Boolean(organization && isStaff(session.role))
+      const role = staff || (organization && session.role === 'parent' && session.student) ? session.role : 'guest'
+      const organizationId = role === 'guest' ? '' : organization.id
+      const changed = this._organizationId !== organizationId || this.data.role !== role
+      const childChanged = !staff && this.data.student?.id !== session?.student?.id
       const currentId = !changed && this.data.student?.id
-      this._organizationId = organization.id
+      this._organizationId = organizationId
       if (changed) {
         this.finishShareCover(null)
         this._loadedDayKey = null
@@ -191,8 +192,14 @@ Page({
       } else if (childChanged) {
         this._loadedDayKey = null
       }
-      syncTab(this, 0, session.role)
-      this.setData({role: session.role, staff, organizationName: organization.name})
+      syncTab(this, 0, role, Boolean(this.data.sheet))
+      this.setData({role, staff, organizationName: organizationId ? organization.name : '托管中心'})
+      if (role === 'guest') {
+        this._markedRange = ''
+        this._markedRequest = null
+        this.setData({sessionLoading: false, dayLoading: false, markedDates: [], feedbackDates: []})
+        return
+      }
       let students = session.students || []
       let student = session.student
       if (staff) {
@@ -200,6 +207,7 @@ Page({
         if (this._disposed || sequence !== this._sessionSequence) return
         students = result.items || []
         student = result.selectedStudent || students.find((item) => item.id === currentId) || students[0] || null
+        if (!changed && this.data.student && this.data.student.id !== currentId) student = this.data.student
       }
       students = students.map(displayStudent)
       student = student ? displayStudent(student) : null
@@ -372,6 +380,7 @@ Page({
     const date = event.detail.date
     if (this.data.saving || this.data.picking || this.data.submitting || date === this.data.date || !parseDate(date)) return
     this.setData({date, dateLabel: dateLabel(date)})
+    if (this.data.role === 'guest') return
     return Promise.all([this.loadMarkedDates(), this.loadDay()])
   },
 
@@ -383,20 +392,35 @@ Page({
   openStudentSheet() {
     const {staff, students, saving, picking, submitting, sessionLoading} = this.data
     if ((!staff && students.length < 2) || saving || picking || submitting || sessionLoading) return
+    const {windowHeight} = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    this._studentSearchFocused = false
     this.setTabHidden(true)
-    this.setData({sheet: 'students', studentQuery: ''})
+    this.setData({sheet: 'students', studentQuery: '', studentDrawerHeight: windowHeight, studentKeyboardHeight: 0})
     return this.loadStudentChoices(true)
   },
 
   filterStudents(event) {
-    if (!this.data.staff || this.data.sheet !== 'students') return
-    const query = event.detail.value
-    if (query === this.data.studentQuery) return
-    clearTimeout(this._studentSearchTimer)
-    this._studentSequence += 1
-    this._studentPage = 0
-    this.setData({studentQuery: query, filteredStudents: [], studentListLoading: true, studentListError: '', studentListHasMore: false})
-    this._studentSearchTimer = setTimeout(() => this.loadStudentChoices(true), 220)
+    const value = event?.detail?.value
+    if (!this.data.staff || this.data.sheet !== 'students' || typeof value !== 'string' || value === this.data.studentQuery) return
+    this.setData({studentQuery: value})
+    void this.loadStudentChoices(true)
+  },
+
+  onStudentSearchFocus(event) {
+    this._studentSearchFocused = this.data.sheet === 'students'
+    this.onStudentKeyboardHeightChange(event)
+  },
+
+  onStudentKeyboardHeightChange(event) {
+    const height = event?.detail?.height
+    if (!this._studentSearchFocused || this.data.sheet !== 'students' || !Number.isFinite(height) || height < 0) return
+    const studentKeyboardHeight = Math.min(height, this.data.studentDrawerHeight)
+    if (studentKeyboardHeight !== this.data.studentKeyboardHeight) this.setData({studentKeyboardHeight})
+  },
+
+  onStudentSearchBlur() {
+    this._studentSearchFocused = false
+    if (this.data.studentKeyboardHeight) this.setData({studentKeyboardHeight: 0})
   },
 
   async loadStudentChoices(reset = false) {
@@ -458,7 +482,21 @@ Page({
   },
 
   openUploadSheet() {
-    if (this.data.staff || !this.data.student || this.data.sessionLoading) return
+    if (this.data.staff || this.data.sessionLoading || this.data.sessionError) return
+    if (this.data.role === 'guest') {
+      wx.showModal({
+        title: '请先绑定机构',
+        content: '请联系你的托管机构领取登记码。',
+        confirmText: '扫码绑定',
+        success: ({confirm}) => {
+          if (confirm && !this._disposed && this.data.role === 'guest') {
+            wx.navigateTo({url: '/pages/index/index?join=1'})
+          }
+        },
+      })
+      return
+    }
+    if (!this.data.student) return
     this._uploadScope = this.dayScope()
     this._uploadAttempt = null
     this.setTabHidden(true)
@@ -469,8 +507,11 @@ Page({
 
   closeSheet() {
     if (this.data.submitting || this.data.picking) return
-    clearTimeout(this._studentSearchTimer)
-    this._studentSequence += 1
+    if (this.data.sheet === 'students') {
+      this._studentSequence += 1
+      this.onStudentSearchBlur()
+      wx.hideKeyboard()
+    }
     this.setTabHidden(false)
     this.setData({sheet: '', uploadError: ''})
   },
@@ -667,6 +708,10 @@ Page({
   },
 
   openWork() {
+    if (this.data.role === 'guest') {
+      wx.navigateTo({url: '/pages/work/index?kind=work&date=' + encodeURIComponent(this.data.date)})
+      return
+    }
     this.openDetail('work')
   },
 

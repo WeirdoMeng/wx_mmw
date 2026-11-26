@@ -128,3 +128,4 @@
     </view>
   </block>
 </view>
+<membership-reward-popup />

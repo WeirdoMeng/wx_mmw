@@ -102,7 +102,7 @@ Page({
       const organizationId = session?.organization?.id
       this.setData({role: role || ''})
       if (!role || role === 'guest' || !organizationId || (role === 'parent' && !student)) {
-        this.setData({loading: false, needsBinding: true})
+        this.setData({loading: false, needsBinding: Boolean(scope.organizationId || scope.studentId)})
         return
       }
       const studentId = scope.studentId || (student && student.id)

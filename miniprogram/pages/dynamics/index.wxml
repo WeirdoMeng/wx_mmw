@@ -23,7 +23,7 @@
   </view>
 
   <view class="dynamics-content">
-    <view wx:if="{{authorized}}" class="category-switch" aria-role="tablist" aria-label="动态类别">
+    <view wx:if="{{authorized || role === 'guest'}}" class="category-switch" aria-role="tablist" aria-label="动态类别">
       <button
         wx:for="{{types}}"
         wx:key="key"
@@ -38,7 +38,7 @@
       </button>
     </view>
 
-    <view wx:if="{{authorized && type === 'menu'}}" class="week-content">
+    <view wx:if="{{(authorized || role === 'guest') && type === 'menu'}}" class="week-content">
       <view class="week-picker">
         <button class="week-arrow" data-offset="-1" bindtap="onMoveWeek" aria-label="上一周">
           <image src="/images/ui/back.png" mode="aspectFit" aria-hidden="true" />
@@ -113,7 +113,7 @@
       </button>
     </view>
 
-    <view wx:if="{{(!authorized || type !== 'menu') && (loading || error || (loaded && !items.length && !nextCursor))}}" class="feed-footer">
+    <view wx:if="{{(!(authorized || role === 'guest') || type !== 'menu') && (loading || error || (loaded && !items.length && !nextCursor))}}" class="feed-footer">
       <text wx:if="{{loading}}" class="feed-message">正在加载动态</text>
       <block wx:elif="{{error}}">
         <text class="feed-message">{{error}}</text>

@@ -1,7 +1,8 @@
 const { request, requestPhotoSolving, requestPhotoSolvingAccess } = require('../../utils/api')
 const { canUseTools } = require('../../utils/navigation')
 const { chooseAlbum } = require('../../utils/photo-picker')
-const { startToolAd, toolAdFailureMessage } = require('../../utils/tool-rewarded-ad')
+const { startToolAd, toolAdFailureMessage, MEMBER_AD_EXEMPT } = require('../../utils/tool-rewarded-ad')
+const { getToolMembershipStatus } = require('../../utils/tool-membership')
 const { PHOTO_SOLVING_TOOL_KEY, isToolKey } = require('../../utils/tool-registry')
 const { solutionSections } = require('./formatter')
 const {
@@ -45,7 +46,7 @@ Page({
     sheetLevel: 'mid', sheetDragHeight: null, resultImageHeight: 0, resultImageTop: 0,
   },
 
-  onLoad({ org, categoryId } = {}) {
+  onLoad({ org = '', categoryId } = {}) {
     this._active = true
     this._organization = org
     this._categoryId = categoryId
@@ -92,7 +93,7 @@ Page({
     const app = getApp()
     const current = app.getRequestScope()
     return Boolean(scope && scope.id === current.id && scope.revision === current.revision &&
-      canUseTools(app.globalData.session) && app.globalData.session.organization.id === this._organization)
+      scope.id === this._organization && canUseTools(app.globalData.session))
   },
 
   showUnavailable(error = NOT_AVAILABLE, retry = false) {
@@ -113,7 +114,7 @@ Page({
   async loadTool() {
     const app = getApp()
     const { _organization: org, _categoryId: categoryId } = this
-    if (!isToolKey(org) || !isToolKey(categoryId) || app.getRequestScope().id !== org) return this.showUnavailable()
+    if (!isToolKey(categoryId) || app.getRequestScope().id !== org) return this.showUnavailable()
     const attempt = {}
     this._loadAttempt = attempt
     const latest = () => this._active && this._loadAttempt === attempt
@@ -122,7 +123,7 @@ Page({
       await app.ensureSession({ refresh: true })
       if (!latest()) return
       const scope = app.getRequestScope()
-      if (!this.hasScope(scope) || scope.id !== org) return this.showUnavailable()
+      if (!this.hasScope(scope)) return this.showUnavailable()
       const { enabled, categories } = await request('listTools')
       if (!latest()) return
       if (!this.hasScope(scope) || enabled !== true) return this.showUnavailable()
@@ -614,6 +615,12 @@ Page({
       } else {
         permit = await access('prepare')
         if (!current()) return null
+        if (permit?.state === 'ad_required' && (await getToolMembershipStatus()).lifetimeMember === true) {
+          if (!current()) return null
+          permit = await access('prepare')
+          if (permit?.state !== 'ready') throw new Error('暂时无法确认会员权益，请重试。')
+        }
+        if (!current()) return null
         if (permit?.state === 'ad_required') {
           if (!this._visible) return null
           const { rewardUses } = permit
@@ -629,17 +636,17 @@ Page({
           this.setData({ busyText: '正在加载视频…' })
           const ad = startToolAd(canShow)
           task.ad = ad
-          const watched = await ad.done
+          const outcome = await ad.done
           task.ad = null
           if (!current()) return null
-          if (watched !== true) {
+          if (outcome !== true && outcome !== MEMBER_AD_EXEMPT) {
             const failure = ad.getFailure()
             if (failure) throw new Error(toolAdFailureMessage(failure))
             return null
           }
-          submission.watched = true
+          submission.watched = outcome === true
           this.setData({ busyText: '正在确认解题次数…' })
-          permit = await access('reward')
+          permit = await access(submission.watched ? 'reward' : 'prepare')
         }
       }
       if (!current()) return null

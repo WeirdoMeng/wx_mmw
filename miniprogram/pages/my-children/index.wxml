@@ -1,0 +1,69 @@
+<import src="../profile/fields.wxml" />
+
+<view class="profile-children">
+  <view wx:if="{{loading || error}}" class="profile-message">
+    <text aria-live="polite">{{error || '正在加载孩子资料'}}</text>
+    <button wx:if="{{error}}" class="mmw-button mmw-button--white" bindtap="onShow">重试</button>
+  </view>
+  <block wx:else>
+    <view wx:if="{{organizationId}}" class="profile-shortcuts profile-children__actions">
+      <button class="profile-shortcut" bindtap="onAddChild" hover-class="profile-shortcut--pressed">
+        <view class="profile-menu-icon"><image src="/images/ui/add-person.png" mode="aspectFit" aria-hidden="true" /></view>
+        <text class="profile-item-title">添加孩子</text>
+        <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
+      </button>
+    </view>
+    <view wx:for="{{children}}" wx:for-item="child" wx:key="id" class="profile-group">
+      <view class="profile-row profile-row--heading">
+        <view class="profile-file">
+          <view class="profile-file-icon"><image src="/images/ui/child.png" mode="aspectFit" aria-hidden="true" /></view>
+          <text class="profile-group-title" aria-role="heading">{{child.name}}</text>
+        </view>
+        <button class="profile-edit" bindtap="onEdit" data-id="{{child.id}}" aria-label="编辑{{child.name}}的资料">
+          <image src="/images/ui/edit.png" mode="aspectFit" aria-hidden="true" />
+          <text>编辑资料</text>
+        </button>
+      </view>
+      <view wx:for="{{child.rows}}" wx:key="key" class="profile-row">
+        <text>{{item.label}}</text>
+        <text class="profile-value">{{item.value}}</text>
+      </view>
+    </view>
+    <view wx:if="{{!children.length && !childrenHasMore}}" class="profile-message">
+      <text aria-live="polite">{{childrenLoading ? '正在加载孩子资料' : (childrenError || '暂无孩子资料')}}</text>
+      <button wx:if="{{childrenError}}" class="mmw-button mmw-button--white" bindtap="onRetryChildren">重试</button>
+    </view>
+    <view wx:elif="{{childrenError || childrenLoading}}" class="profile-pagination">
+      <text wx:if="{{childrenError}}" aria-live="polite" class="profile-pagination-error">{{childrenError}}</text>
+      <button wx:if="{{childrenError}}" class="mmw-button mmw-button--white" bindtap="onRetryChildren" disabled="{{childrenLoading}}">重试加载</button>
+      <text wx:else class="profile-value" aria-live="polite">正在加载孩子资料…</text>
+    </view>
+    <view wx:elif="{{childrenHasMore}}" id="my-children-pagination" style="height: 1px;" aria-hidden="true" />
+  </block>
+</view>
+
+<view wx:if="{{!loading && !error && editing}}" class="student-sheet-mask">
+  <view class="student-sheet" aria-role="dialog" aria-label="编辑资料">
+    <view class="student-sheet-header">
+      <text>编辑资料</text>
+      <button class="student-sheet-close" bindtap="onCloseEdit" aria-label="关闭" disabled="{{saving}}">
+        <image src="/images/ui/close.png" mode="aspectFit" aria-hidden="true" />
+      </button>
+    </view>
+    <scroll-view class="student-sheet-scroll student-sheet-scroll--form" scroll-y enhanced show-scrollbar="{{false}}">
+      <view class="student-sheet-content">
+        <text class="profile-edit-student">{{editingStudentName}}</text>
+        <view class="student-editor-section">
+          <text class="student-editor-heading">孩子资料</text>
+          <template is="studentFields" data="{{fields: childFields, form, saving, grades, gradeIndex}}" />
+        </view>
+        <view class="student-editor-section">
+          <text class="student-editor-heading">家长联系</text>
+          <template is="studentFields" data="{{fields: parentFields, form, saving}}" />
+        </view>
+        <text wx:if="{{formError}}" class="student-sheet-error" aria-live="polite">{{formError}}</text>
+        <button class="mmw-button mmw-button--primary student-sheet-submit" bindtap="onSave" loading="{{saving}}" disabled="{{saving}}">保存资料</button>
+      </view>
+    </scroll-view>
+  </view>
+</view>

@@ -253,3 +253,4 @@
     <button class="review-secondary" bindtap="goBack">返回</button>
   </view>
 </view>
+<membership-reward-popup />

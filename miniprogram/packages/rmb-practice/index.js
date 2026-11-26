@@ -5,7 +5,7 @@ const { RMB_TOOL_KEY, isToolKey, rmbPracticeSettings } = require('../../utils/to
 Page({
   data: { loading: true, ready: false, error: '', retry: false },
 
-  onLoad({ org, categoryId } = {}) {
+  onLoad({ org = '', categoryId } = {}) {
     this._organization = org
     this._categoryId = categoryId
     void this.loadPractice()
@@ -33,7 +33,7 @@ Page({
   async loadPractice() {
     const { _organization: org, _categoryId: categoryId } = this
     const app = getApp()
-    if (!isToolKey(org) || !isToolKey(categoryId) || app.getRequestScope().id !== org) return this.showUnavailable()
+    if (!isToolKey(categoryId) || app.getRequestScope().id !== org) return this.showUnavailable()
     const attempt = {}
     this._loadAttempt = attempt
     const isLatest = () => !this._closed && this._loadAttempt === attempt
@@ -42,15 +42,15 @@ Page({
       await app.ensureSession({ refresh: true })
       if (!isLatest()) return
       const session = app.globalData.session
-      if (!canUseTools(session) || session.organization.id !== org) return this.showUnavailable()
       const scope = app.getRequestScope()
+      if (!canUseTools(session) || scope.id !== org) return this.showUnavailable()
       const { enabled, categories } = await request('listTools')
       if (!isLatest()) return
       if (!this.hasScope(scope) || enabled !== true) return this.showUnavailable()
       if (!Array.isArray(categories)) throw new Error('暂时无法读取工具配置，请重试。')
       const tools = categories.find(category => category.id === categoryId)?.tools
       const tool = Array.isArray(tools) && tools.find(item => item.key === RMB_TOOL_KEY)
-      const owner = session.role === 'parent' ? session.student?.id : 'teacher'
+      const owner = session.role === 'parent' ? session.student?.id : session.role
       if (!tool || !owner) return this.showUnavailable()
       this._scope = scope
       this.setData({

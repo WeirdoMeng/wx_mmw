@@ -1,5 +1,7 @@
 const { RMB_TOOL_KEY, rmbPracticeSettings } = require('../../../../utils/tool-registry')
 const { runToolActionWithAd } = require('../../../../utils/tool-action-ad')
+const { canUseTools } = require('../../../../utils/navigation')
+const { getToolMembershipStatus } = require('../../../../utils/tool-membership')
 const {
   MAX_MONEY_PIECES, restoreCampaign, advanceCampaign, unlockCampaign, updateCampaignRound,
   remainingLevels, questionView, checkAnswer,
@@ -42,7 +44,7 @@ Component({
   data: {
     ready: false, stage: 'gate', levelNumber: 1, cleared: 0, question: null, source: null,
     trialRemaining: 0, remaining: 0, unlockSize: 5, unlocking: false, rewardReady: false,
-    feedback: '', offerMessage: '', storageError: '', revealedAmount: '',
+    feedback: '', offerMessage: '', storageError: '', revealedAmount: '', lifetimeMember: false,
   },
   observers: {
     settings(settings) {
@@ -69,6 +71,7 @@ Component({
   pageLifetimes: {
     show() {
       this._visible = true
+      void this.refreshMembership()
       const request = this._unlockRequest
       if (!request?.adCovered) return
       request.adCovered = false
@@ -91,6 +94,7 @@ Component({
       this._scope = getApp().getRequestScope()
       this._reward = null
       this.hideAmount()
+      this.setData({ lifetimeMember: false })
       if (!this._progressKey) {
         this._progress = null
         this.setData({ ready: false })
@@ -100,14 +104,27 @@ Component({
       try { saved = wx.getStorageSync(this._progressKey) } catch {}
       const progress = restoreCampaign(saved, this._settings.regularBeforeBonus)
       this.saveProgress(progress, { feedback: '', offerMessage: '' })
+      void this.refreshMembership()
+    },
+    async refreshMembership() {
+      if (!this.isAvailable()) return
+      const scope = this._scope
+      try {
+        const { lifetimeMember } = await getToolMembershipStatus()
+        if (!this.isAvailable() || this._scope !== scope || lifetimeMember === this.data.lifetimeMember) return
+        this.setData({ lifetimeMember })
+        if (lifetimeMember === true && !this._progress.round && !this._unlockRequest) {
+          this.saveProgress(unlockCampaign(this._progress, 1), { offerMessage: '' })
+        }
+      } catch {}
     },
     isAvailable(requireVisible = true) {
       if (!this._active || !this._progress || this._progressKey !== this.data.progressKey ||
           (requireVisible && !this._visible)) return false
       const app = getApp()
       const scope = app.getRequestScope()
-      return !!scope.id && scope.id === this._scope.id && scope.revision === this._scope.revision
-        && app.globalData.session?.toolsEnabled === true
+      return !!this._scope && scope.id === this._scope.id && scope.revision === this._scope.revision
+        && canUseTools(app.globalData.session)
     },
     saveProgress(progress, changes = {}, requireSaved = false) {
       let stored = true
@@ -206,7 +223,8 @@ Component({
         this.applyReward()
         return
       }
-      const next = advanceCampaign(this._progress, this._settings.regularBeforeBonus)
+      let next = advanceCampaign(this._progress, this._settings.regularBeforeBonus)
+      if (!next.round && this.data.lifetimeMember) next = unlockCampaign(next, 1)
       if (next !== this._progress) this.saveProgress(next, { feedback: '', offerMessage: '' })
       if (next.round) return
 
@@ -242,7 +260,7 @@ Component({
             }
             if (!canProceed() || !this.isAvailable()) return
             const { bonusOrdersPerSet } = rmbPracticeSettings(tool.rmbPractice ?? {})
-            this._reward = unlockCampaign(this._progress, bonusOrdersPerSet)
+            this._reward = unlockCampaign(this._progress, this.data.lifetimeMember ? 1 : bonusOrdersPerSet)
             this.applyReward()
           },
         })
