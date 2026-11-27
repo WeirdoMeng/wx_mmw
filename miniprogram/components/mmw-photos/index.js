@@ -3,6 +3,7 @@ const { MAX_PHOTOS } = require('../../utils/photo-picker')
 Component({
   properties: {
     items: { type: Array, value: [], observer: 'updateTiles' },
+    totalCount: { type: Number, value: 0 },
     editable: { type: Boolean, value: false },
     limit: { type: Number, value: MAX_PHOTOS },
     disabled: { type: Boolean, value: false },

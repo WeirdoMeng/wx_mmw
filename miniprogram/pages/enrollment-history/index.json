@@ -1,0 +1,5 @@
+{
+  "navigationBarTitleText": "登记记录",
+  "enablePullDownRefresh": true,
+  "onReachBottomDistance": 80
+}

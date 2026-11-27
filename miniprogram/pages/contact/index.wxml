@@ -1,14 +1,10 @@
 <view class="contact-page">
   <view class="contact-hero">
-    <text class="contact-brand">托管中心</text>
     <view class="contact-hero-main">
-      <view class="contact-title" aria-role="heading">
-        <text class="contact-title-line">托管日常，</text>
-        <text class="contact-title-line">一处记录</text>
-      </view>
-      <image class="contact-notebook" src="./images/notebook.png" mode="aspectFit" aria-hidden="true" />
+      <text class="contact-brand">托管中心</text>
+      <text class="contact-title" aria-role="heading">联系我们</text>
     </view>
-    <text class="contact-intro">连接托管机构、老师和家长，把作业、反馈、餐食和托管动态记在一起。</text>
+    <image class="contact-notebook" src="./images/notebook.png" mode="aspectFit" aria-hidden="true" />
   </view>
 
   <view class="contact-support">

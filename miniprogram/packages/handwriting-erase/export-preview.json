@@ -3,5 +3,6 @@
   "navigationBarTitleText": "预览",
   "backgroundColor": "#f6f7f9",
   "backgroundTextStyle": "dark",
-  "disableScroll": true
+  "disableScroll": true,
+  "usingComponents": { "pdf-page-preview": "/components/pdf-page-preview/index" }
 }

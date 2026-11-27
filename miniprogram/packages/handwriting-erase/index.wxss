@@ -147,7 +147,7 @@
 }
 
 .erase-info-row {
-  flex: 0 0 112rpx;
+  flex: 0 0 max(50px, 112rpx);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -167,11 +167,12 @@
   align-items: center;
   gap: 12rpx;
   padding: 12rpx 16rpx;
-  min-height: 0;
-  border: 0;
+  min-height: 44px;
+  border: 1px solid #c7cfda;
+  border-radius: 12px;
   color: #465263;
-  background: transparent;
-  font-size: 30rpx;
+  background: #fff;
+  font-size: max(13px, 28rpx);
 }
 .erase-original-icon {
   position: relative;
@@ -182,7 +183,7 @@
   box-sizing: border-box;
 }
 .erase-original-icon view { position: absolute; top: -4rpx; bottom: -4rpx; left: 15rpx; border-left: 2rpx solid currentColor; }
-.erase-info-row button.erase-original--active { color: #040c1c; }
+.erase-info-row button.erase-original--active { border-color: #a57500; background: #fff4ce; color: #040c1c; }
 .erase-original--active .erase-original-icon { background: linear-gradient(90deg, #ffce28 50%, transparent 51%); }
 
 .erase-selection-frame { position: absolute; inset: 0; }
@@ -264,7 +265,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 24rpx;
+  gap: 8px;
   padding: 24rpx 32rpx max(48rpx, env(safe-area-inset-bottom));
   background: #fdfdff;
 }
@@ -275,11 +276,10 @@
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  height: 96rpx;
-  min-height: 0;
+  min-height: max(44px, 96rpx);
   padding: 0 12rpx;
   box-sizing: border-box;
-  border-radius: 48rpx;
+  border-radius: 13px;
   border: 0;
   color: #040c1c;
   background: #f3f7fc;
@@ -295,26 +295,25 @@
 }
 .erase-button image { width: 28rpx; height: 28rpx; }
 .erase-button--primary { background: linear-gradient(135deg, #ffc700, #ffce28); }
+.erase-button--secondary { border: 1px solid #c7cfda; }
 .erase-button--outline { background: transparent; border: 2rpx solid rgba(4, 12, 28, .30); color: #465263; }
 .erase-edit-button {
   display: flex;
-  flex: 0 0 92rpx;
-  flex-direction: column;
+  flex: 0 0 102px;
   align-items: center;
   justify-content: center;
-  gap: 3rpx;
-  height: 96rpx;
-  min-height: 0;
+  gap: 4px;
+  min-height: max(44px, 96rpx);
   padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  border: 1px solid #c7cfda;
+  border-radius: 13px;
+  background: #f3f7fc;
   color: #465263;
-  font-size: 21rpx;
+  font-size: 13px;
   white-space: nowrap;
 }
-.erase-footer button.erase-edit-button { width: 92rpx !important; min-width: 92rpx !important; margin: 0 !important; }
-.erase-edit-button image { width: 56rpx; height: 56rpx; }
+.erase-footer button.erase-edit-button { width: 102px !important; min-width: 102px !important; margin: 0 !important; }
+.erase-edit-button image { width: 23px; height: 23px; }
 
 .erase-button[disabled],
 .erase-edit-button[disabled], .erase-paper-retry[disabled] { opacity: .38; }

@@ -16,7 +16,7 @@
   gap: 22rpx;
   overflow: hidden;
   padding: 35rpx;
-  border-radius: 44rpx 44rpx 20rpx 44rpx;
+  border-radius: var(--radius);
   color: #fffdf8;
   background: var(--stage, #123d30);
 }
@@ -56,7 +56,7 @@
   min-width: 0;
   max-width: 75%;
   color: inherit;
-  font-size: 25rpx;
+  font-size: max(12px, 25rpx);
   font-weight: 650;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -90,9 +90,10 @@
 .auth-card {
   margin-top: 20rpx;
   padding: 28rpx 29rpx;
-  border-radius: 36rpx;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 10rpx 24rpx rgba(18, 61, 48, .07);
+  box-shadow: var(--lift);
 }
 
 .auth-subtitle {
@@ -120,6 +121,7 @@
   width: 100%;
   min-height: max(44px, var(--control-size));
   margin: 21rpx 0 0;
+  border-radius: var(--radius-sm);
 }
 
 .auth-button-icon {
@@ -138,7 +140,7 @@
 
 .auth-label {
   color: var(--ink);
-  font-size: 28rpx;
+  font-size: max(14px, 28rpx);
   font-weight: 680;
 }
 
@@ -147,11 +149,11 @@
   height: 92rpx;
   min-height: 44px;
   padding: 0 23rpx;
-  border: 2rpx solid transparent;
-  border-radius: 22rpx;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
   background: var(--field);
   color: var(--ink);
-  font-size: 30rpx;
+  font-size: max(15px, 30rpx);
 }
 
 .auth-input:focus {

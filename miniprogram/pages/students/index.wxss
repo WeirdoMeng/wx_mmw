@@ -13,9 +13,10 @@
   isolation: isolate;
   overflow: hidden;
   margin-bottom: 21rpx;
-  padding: 24rpx 24rpx 19rpx;
-  border-radius: 38rpx 38rpx 23rpx 38rpx;
-  background: linear-gradient(116deg, #d9ebca 10%, #e9f1d9 82%);
+  padding: 20rpx 22rpx;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--tint);
 }
 
 .students-tools::before {
@@ -36,10 +37,10 @@
   display: flex;
   align-items: center;
   gap: 12rpx;
-  min-height: 96rpx;
-  padding: 7rpx 20rpx 7rpx 10rpx;
-  border: 2rpx solid transparent;
-  border-radius: 60rpx;
+  min-height: 46px;
+  padding: 3px 12px 3px 5px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   box-shadow: 0 5rpx 14rpx rgba(18, 61, 48, .07);
 }
@@ -66,43 +67,46 @@
 .student-search input {
   flex: 1;
   min-width: 0;
-  min-height: 50px;
+  min-height: 44px;
   color: var(--ink);
-  font-size: 30rpx;
+  font-size: max(15px, 30rpx);
 }
 
 .students-count {
   display: block;
   margin: 13rpx 12rpx 0;
   color: var(--ink);
-  font-size: 25rpx;
+  font-size: max(13px, 25rpx);
   font-weight: 650;
 }
 
 .manager-card {
-  position: relative;
-  overflow: hidden;
-  margin: 0 0 16rpx;
-  padding: 22rpx 22rpx 23rpx;
-  border-radius: 33rpx 33rpx 22rpx 33rpx;
+  display: flex;
+  align-items: center;
+  gap: max(8px, 16rpx);
+  margin: 0 0 14rpx;
+  padding: 15rpx 18rpx;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 9rpx 18rpx rgba(18, 61, 48, .06);
+  box-shadow: var(--lift);
 }
 
 .manager-person {
   display: flex;
+  flex: 1 1 0;
+  min-width: 0;
   align-items: center;
-  gap: 19rpx;
-  padding: 2rpx 2rpx 16rpx;
+  gap: 12rpx;
 }
 
 .manager-avatar {
   display: grid;
-  flex: 0 0 84rpx;
+  flex: 0 0 68rpx;
   place-items: center;
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: 32% 44% 45% 35%;
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: var(--radius-sm);
   color: var(--ink);
   background: var(--tint);
   font-size: 36rpx;
@@ -123,39 +127,35 @@
 
 .manager-name {
   color: var(--ink);
-  font-size: 34rpx;
+  font-size: max(15px, 34rpx);
   font-weight: 750;
   overflow-wrap: anywhere;
 }
 
 .manager-grade {
   color: var(--muted);
-  font-size: 25rpx;
+  font-size: max(12px, 25rpx);
   overflow-wrap: anywhere;
 }
 
 .manager-actions {
-  display: flex;
-  align-items: stretch;
-  gap: 12rpx;
-  padding-top: 9rpx;
+  flex: none;
+  max-width: 48%;
 }
 
 .manager-actions .manager-button {
-  flex: .86 1 0;
-  width: 0;
+  width: auto;
   min-width: 0;
   min-height: 44px;
   margin: 0;
-  padding: 11rpx 5rpx;
-  border-radius: 52rpx;
-  font-size: 26rpx;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  font-size: max(12px, 26rpx);
   line-height: 1.25;
   word-break: keep-all;
 }
 
 .manager-actions .manager-button--contact {
-  flex: 1.34 1 0;
   gap: 7rpx;
   color: var(--ink);
   background: var(--tint);

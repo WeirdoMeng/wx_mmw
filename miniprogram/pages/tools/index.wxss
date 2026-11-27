@@ -7,16 +7,18 @@
   padding: 0 var(--gutter) 28rpx;
 }
 
+.tools-shell .mmw-organization-bar { margin-bottom: 10px; }
+
 .tools-membership {
   position: relative;
   display: flex;
-  min-height: 270rpx;
+  min-height: 120px;
   align-items: center;
   overflow: hidden;
-  margin-bottom: 24rpx;
-  padding: 24rpx 27rpx;
+  margin-bottom: 12px;
+  padding: 14px 16px;
   border: 2rpx solid #274e3d;
-  border-radius: 35rpx;
+  border-radius: 18px;
   background: #0d3026;
   box-shadow: 0 10rpx 26rpx #123d3029;
   color: #fff8e6;
@@ -29,7 +31,14 @@
   left: 0;
   width: 100%;
   height: 100%;
-  min-height: 270rpx;
+  pointer-events: none;
+}
+
+.tools-membership::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #09302640, #09302673 48%, transparent 73%);
+  content: '';
   pointer-events: none;
 }
 
@@ -37,7 +46,7 @@
   position: relative;
   z-index: 1;
   display: flex;
-  width: 57%;
+  width: 66%;
   min-width: 0;
   flex-direction: column;
 }
@@ -60,8 +69,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8rpx 18rpx;
-  margin-top: 18rpx;
+  gap: 6px 12px;
+  margin-top: 8px;
 }
 
 .tools-membership-price {
@@ -88,14 +97,14 @@
   overflow-wrap: anywhere;
 }
 
-.tools-membership-amount--compact { font-size: 43rpx; }
+.tools-membership-amount--compact { font-size: max(18px, 43rpx); }
 
 .tools-membership-checkout .tools-membership-button {
   display: flex;
   flex: none;
-  width: 158rpx !important;
+  width: 84px !important;
   min-width: 0;
-  min-height: max(44px, 77rpx);
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   margin: 0;
@@ -116,13 +125,13 @@
 .tools-member-status {
   position: relative;
   display: flex;
-  min-height: 212rpx;
+  min-height: 106px;
   align-items: center;
   overflow: hidden;
-  margin-bottom: 24rpx;
-  padding: 23rpx 28rpx;
+  margin-bottom: 12px;
+  padding: 12px 16px;
   border: 2rpx solid #365844;
-  border-radius: 35rpx;
+  border-radius: 18px;
   background: #0d3026;
   box-shadow: 0 10rpx 24rpx #123d3023;
 }
@@ -134,7 +143,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 212rpx;
   pointer-events: none;
 }
 
@@ -186,20 +194,21 @@
   line-height: 1.4;
 }
 
-.tools-groups { display: grid; gap: 20rpx; }
+.tools-groups { display: grid; gap: 10px; }
 
 .tools-group {
   min-width: 0;
-  padding: 25rpx 22rpx 21rpx;
+  padding: 13px 12px 11px;
+  border-radius: 17px;
 }
 
 .tools-group-title {
   display: block;
-  margin-bottom: 17rpx;
-  padding-inline: 6rpx;
+  margin-bottom: 8px;
+  padding-inline: 2px;
   overflow-wrap: anywhere;
   color: var(--ink);
-  font-size: 34rpx;
+  font-size: max(16px, 32rpx);
   font-weight: 720;
   line-height: 1.3;
 }
@@ -207,7 +216,8 @@
 .tools-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10rpx 6rpx;
+  gap: 8px 4px;
+  align-items: stretch;
 }
 
 .tools-grid .tools-entry {
@@ -219,28 +229,29 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 11rpx;
+  gap: 3px;
   margin: 0 !important;
-  padding: 9rpx 2rpx;
+  padding: 5px 0 7px;
   border: 0;
-  border-radius: 22rpx;
   background: transparent;
   color: var(--ink);
-  font-size: max(12px, 26rpx);
+  font-size: clamp(12px, 24rpx, 15px);
   font-weight: 580;
   line-height: 1.35;
   text-align: center;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .tools-grid .tools-entry::after { border: 0; }
-.tools-grid .tools-entry--pressed { background: #eef4e8; }
+.tools-grid .tools-entry--pressed { opacity: .72; }
+.tools-entry text { display: block; width: 6em; max-width: 100%; }
 
 .tools-entry-icon {
   display: grid;
-  width: 88rpx;
+  width: max(32px, 74rpx);
   max-width: 100%;
-  height: 88rpx;
+  height: max(32px, 74rpx);
   flex: none;
   place-items: center;
   border: 2rpx solid #29473918;
@@ -256,7 +267,12 @@
 .tools-entry-icon--custom { background: transparent; border-color: transparent; box-shadow: none; }
 
 .tools-entry-icon image { width: 44rpx; height: 44rpx; }
-.tools-entry-icon .tools-uploaded-icon { width: 74rpx; height: 74rpx; }
+.tools-entry-icon .tools-uploaded-icon { width: 100%; height: 100%; }
+
+@media (max-width: 359px) {
+  .tools-group { padding-inline: 9px; }
+  .tools-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 .tools-status {
   display: flex;

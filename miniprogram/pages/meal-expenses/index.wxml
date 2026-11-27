@@ -29,7 +29,7 @@
       <view>
         <button class="expense-button expense-button--surface" bindtap="onExport"
           disabled="{{exporting || loading || !summary || !!listError}}">
-          <image src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" />
+          <image src="/images/ui/download.png" mode="aspectFit" aria-hidden="true" />
           <text>{{exporting ? '正在导出…' : '导出 Excel'}}</text>
         </button>
       </view>
@@ -118,6 +118,7 @@
   </block>
 </view>
 
+<mmw-popup-back open="{{authorized && !!panel}}" bind:dismiss="onClosePanel">
 <view wx:if="{{authorized && panel}}" class="expense-overlay">
   <view class="expense-backdrop" catchtap="onClosePanel" catchtouchmove="stopTouch" aria-hidden="true"></view>
   <view class="expense-sheet" aria-role="dialog" aria-label="{{panel === 'detail' ? '支出详情' : record ? '编辑支出' : '登记支出'}}">
@@ -246,3 +247,4 @@
     </view>
   </view>
 </view>
+</mmw-popup-back>

@@ -8,60 +8,50 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6rpx;
+  gap: 5rpx;
   max-width: 740rpx;
-  min-height: 116rpx;
+  min-height: max(58px, 116rpx);
   margin: 0 auto;
-  padding: 7rpx 9rpx;
-  border: 2rpx solid var(--line, #dce7d8);
-  border-radius: 999rpx;
+  padding: 6rpx;
+  border: 1px solid var(--line, #dce5d8);
+  border-radius: 40rpx;
   background: var(--surface, #fffdf8);
-  box-shadow: 0 8rpx 32rpx #123d3026;
+  box-shadow: 0 5rpx 22rpx #123d301a;
 }
 
 .tab-item {
   display: flex;
   flex: 1 1 0;
   min-width: 0;
-  width: 100%;
-  min-height: 96rpx;
+  width: 0;
+  min-height: max(48px, 96rpx);
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7rpx;
+  gap: 3rpx;
   margin: 0;
-  padding: 3rpx 4rpx;
+  padding: 5rpx 3rpx;
   border: 0;
-  border-radius: 999rpx;
+  border-radius: 30rpx;
   color: var(--muted, #4d6255);
   background: transparent;
-  font-size: 23rpx;
-  line-height: 1.3;
+  font-size: max(11px, 23rpx);
+  font-weight: 620;
+  line-height: 1.25;
+  text-align: center;
   white-space: nowrap;
 }
 
 .tab-item::after { border: 0; }
 .tab-glyph {
   display: flex;
-  width: 38rpx;
-  height: 40rpx;
+  width: max(20px, 40rpx);
+  height: max(21px, 42rpx);
   flex: none;
   align-items: center;
   justify-content: center;
 }
-.tab-icon { width: 33rpx; height: 33rpx; opacity: .84; }
-.tab-item--active { color: var(--ink, #123d30); background: var(--lime, #ddf28f); font-weight: 740; }
+.tab-icon { width: max(18px, 37rpx); height: max(18px, 37rpx); opacity: .84; }
+.tab-item--active { color: var(--ink, #123d30); background: var(--lime, #ddf28f); font-weight: 720; }
 .tab-item--active .tab-icon { opacity: 1; }
 .tab-item:not(.tab-item--active).tab-item--pressed { background: var(--tint, #e5eedd); }
-
-.tab-island--tools .tab-item {
-  width: 0 !important;
-  min-height: max(44px, 96rpx);
-  flex-direction: column;
-  gap: 3rpx;
-  margin: 0 !important;
-  padding: 8rpx 4rpx;
-  border-radius: 34rpx;
-  font-size: max(11px, 23rpx);
-}
-
-.tab-island--tools .tab-glyph { height: 39rpx; }

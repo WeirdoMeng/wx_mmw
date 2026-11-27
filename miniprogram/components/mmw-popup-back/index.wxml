@@ -1,0 +1,19 @@
+<page-container wx:if="{{ownsContainer}}" show="{{containerVisible}}" position="bottom"
+  overlay="{{false}}" duration="{{0}}" z-index="{{2000}}"
+  custom-style="width:100%;height:100%;background:transparent;transform:none"
+  bind:beforeleave="onNativeWillBack" bind:afterleave="onNativeBack">
+  <view class="popup-back-content" capture-bind:touchstart="onSwipeStart" capture-bind:touchend="onSwipeEnd"
+    capture-bind:touchcancel="onSwipeCancel">
+    <slot />
+  </view>
+</page-container>
+<root-portal wx:elif="{{open && portalSupported}}">
+  <view class="popup-back-content" capture-bind:touchstart="onSwipeStart" capture-bind:touchend="onSwipeEnd"
+    capture-bind:touchcancel="onSwipeCancel">
+    <slot />
+  </view>
+</root-portal>
+<view wx:elif="{{open}}" capture-bind:touchstart="onSwipeStart" capture-bind:touchend="onSwipeEnd"
+  capture-bind:touchcancel="onSwipeCancel">
+  <slot />
+</view>

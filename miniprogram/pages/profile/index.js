@@ -182,6 +182,12 @@ Page({
     }
   },
 
+  onOpenEnrollmentHistory() {
+    if (this.data.role === 'guest' && !this.data.loading && !this.data.error) {
+      wx.navigateTo({ url: '/pages/enrollment-history/index' })
+    }
+  },
+
   onOpenReview() {
     const { role, teacher, organizationId } = this.data
     if (role === 'teacher' && teacher?.canReviewEnrollment === true && organizationId) {

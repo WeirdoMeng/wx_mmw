@@ -25,7 +25,7 @@ function line(x1, y1, x2, y2, gray = 0.62, thickness = 0.6) {
   return `q ${gray} G ${thickness} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q\n`
 }
 
-function createA4Pdf(drawings, title, forms = []) {
+function createA4Pdf(drawings, title, forms = [], images = []) {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '', // Page tree, filled after the page objects are numbered.
@@ -41,29 +41,54 @@ function createA4Pdf(drawings, title, forms = []) {
     objects.push(`<< /Type /XObject /Subtype /Form /BBox [${box}] /Resources << >> /Length ${drawing.length} >>\nstream\n${drawing}endstream`)
     return `/${name} ${id} 0 R`
   })
-  const formResources = formRefs.length ? ` /XObject << ${formRefs.join(' ')} >>` : ''
+  const imageRefs = images.map(({ name, width, height, jpeg }) => {
+    const id = objects.length + 1
+    objects.push([
+      `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
+      jpeg,
+      '\nendstream',
+    ])
+    return `/${name} ${id} 0 R`
+  })
+  const objectRefs = [...formRefs, ...imageRefs]
+  const xObjects = objectRefs.length ? ` /XObject << ${objectRefs.join(' ')} >>` : ''
   const pageRefs = []
   for (const drawing of drawings) {
     const pageId = objects.length + 1
     pageRefs.push(`${pageId} 0 R`)
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4_WIDTH} ${A4_HEIGHT}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${formResources} >> /Contents ${pageId + 1} 0 R >>`)
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4_WIDTH} ${A4_HEIGHT}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xObjects} >> /Contents ${pageId + 1} 0 R >>`)
     objects.push(`<< /Length ${drawing.length} >>\nstream\n${drawing}endstream`)
   }
   objects[1] = `<< /Type /Pages /Count ${drawings.length} /Kids [${pageRefs.join(' ')}] >>`
 
-  // Every content stream is ASCII because glyph codes are written as hex strings.
-  let file = '%PDF-1.4\n'
+  // Content streams are ASCII. Images are stored as binary JPEG streams.
+  const parts = []
+  let length = 0
+  function append(part) {
+    parts.push(part)
+    length += part.length
+  }
+  append('%PDF-1.4\n')
   const offsets = []
   objects.forEach((object, index) => {
-    offsets.push(file.length)
-    file += `${index + 1} 0 obj\n${object}\nendobj\n`
+    offsets.push(length)
+    append(`${index + 1} 0 obj\n`)
+    if (Array.isArray(object)) object.forEach(append)
+    else append(object)
+    append('\nendobj\n')
   })
-  const xrefOffset = file.length
-  file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
-  for (const offset of offsets) file += `${String(offset).padStart(10, '0')} 00000 n \n`
-  file += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`
-  const bytes = new Uint8Array(file.length)
-  for (let index = 0; index < file.length; index += 1) bytes[index] = file.charCodeAt(index)
+  const xrefOffset = length
+  append(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`)
+  for (const offset of offsets) append(`${String(offset).padStart(10, '0')} 00000 n \n`)
+  append(`trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`)
+  const bytes = new Uint8Array(length)
+  let position = 0
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      for (let index = 0; index < part.length; index += 1) bytes[position + index] = part.charCodeAt(index)
+    } else bytes.set(part, position)
+    position += part.length
+  }
   return bytes
 }
 

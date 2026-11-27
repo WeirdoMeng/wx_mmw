@@ -42,6 +42,7 @@
   </block>
 </view>
 
+<mmw-popup-back open="{{!loading && !error && editing}}" bind:dismiss="onCloseEdit">
 <view wx:if="{{!loading && !error && editing}}" class="student-sheet-mask">
   <view class="student-sheet" aria-role="dialog" aria-label="编辑资料">
     <view class="student-sheet-header">
@@ -67,3 +68,4 @@
     </scroll-view>
   </view>
 </view>
+</mmw-popup-back>

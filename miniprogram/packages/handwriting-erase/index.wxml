@@ -100,7 +100,7 @@
       <text wx:elif="{{selecting && pages[pageIndex].boxesLoaded && !pages[pageIndex].boxes.length}}" class="erase-muted">未识别到题框，可点「编辑选框」添加。</text>
       <button wx:elif="{{!selecting && !busy && pages[pageIndex].status === 'done'}}" class="erase-original {{comparing ? 'erase-original--active' : ''}}"
         bindtouchstart="compareOriginal" bindtouchend="stopComparing" bindtouchcancel="stopComparing" aria-label="按住查看原图">
-        <view class="erase-original-icon"><view></view></view><text>原图</text>
+        <view class="erase-original-icon" aria-hidden="true"><view></view></view><text>按住看原图</text>
       </button>
     </view>
 

@@ -11,7 +11,7 @@
       <text>第</text><text class="rmb-level-number">{{levelNumber}}</text><text>关</text>
     </view>
     <view class="rmb-progress">
-      <text wx:if="{{lifetimeMember}}">会员 · 不限关卡</text>
+      <text wx:if="{{lifetimeMember}}">会员 · 免广告闯关</text>
       <text wx:elif="{{source === 'trial' && trialRemaining}}">免费试玩剩 {{trialRemaining}} 关</text>
       <text wx:elif="{{remaining}}">可继续 {{remaining}} 关</text>
       <text wx:elif="{{trialRemaining}}">免费试玩剩 {{trialRemaining}} 关</text>
@@ -24,7 +24,15 @@
     <text wx:if="{{offerMessage}}" class="rmb-notice" aria-live="polite">{{offerMessage}}</text>
     <text wx:if="{{storageError}}" class="rmb-notice" aria-live="polite">{{storageError}}</text>
 
-    <view wx:if="{{stage === 'cleared'}}" class="rmb-result">
+    <view wx:if="{{stage === 'complete'}}" class="rmb-result">
+      <view class="rmb-result-content">
+        <view class="rmb-result-stamp" aria-hidden="true">✓</view>
+        <text class="rmb-result-heading" aria-role="heading">已通关</text>
+        <text class="rmb-result-text">已完成全部 {{cleared}} 关</text>
+      </view>
+    </view>
+
+    <view wx:elif="{{stage === 'cleared'}}" class="rmb-result">
       <view class="rmb-result-content">
         <view class="rmb-result-stamp" aria-hidden="true">✓</view>
         <text class="rmb-result-heading" aria-role="heading">第 {{levelNumber}} 关通过</text>

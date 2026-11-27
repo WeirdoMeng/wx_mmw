@@ -55,7 +55,7 @@ function expenseView(record) {
   }
 }
 
-function expenseForm(record = {}) {
+function expenseForm(record = { category: 'ingredients' }) {
   const categoryIndex = Math.max(0, FORM_CATEGORIES.findIndex(item => item.key === record.category))
   return {
     date: record.date || today(), categoryIndex,

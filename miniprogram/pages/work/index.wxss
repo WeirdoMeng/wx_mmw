@@ -13,14 +13,14 @@
   position: absolute;
   left: 20rpx;
   display: flex;
-  width: 88rpx;
-  height: 88rpx;
+  width: 44px;
+  height: 44px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
 }
 .work-back image { width: 38rpx; height: 38rpx; }
-.work-nav-title { font-size: 30rpx; font-weight: 690; }
+.work-nav-title { font-size: max(15px, 30rpx); font-weight: 690; }
 .work-content {
   max-width: 960rpx;
   margin: 0 auto;
@@ -30,7 +30,7 @@
 .work-summary {
   position: relative;
   display: flex;
-  min-height: 166rpx;
+  min-height: 146rpx;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -38,16 +38,16 @@
   margin-bottom: 24rpx;
   padding: 24rpx 28rpx;
   overflow: hidden;
-  border-radius: 42rpx 42rpx 42rpx 14rpx;
+  border-radius: var(--radius);
   color: var(--surface);
   background: radial-gradient(ellipse at 103% 94%, #527753 0, transparent 55%), var(--stage);
   box-shadow: 0 11rpx 26rpx #123d3027;
 }
-.work-summary > view:first-child { flex: 1 1 280rpx; min-width: 0; }
+.work-summary > view:first-child { flex: 1 1 210rpx; min-width: 0; }
 .work-stamp { display: flex; flex: none; width: 78rpx; height: 78rpx; align-items: center; justify-content: center; border-radius: 50%; background: var(--lime); transform: rotate(8deg); }
 .work-stamp image { width: 38rpx; height: 38rpx; }
-.work-title { font-size: 47rpx; font-weight: 740; line-height: 1.2; overflow-wrap: anywhere; }
-.work-meta { color: var(--muted); font-size: 26rpx; line-height: 1.55; }
+.work-title { font-size: max(22px, 44rpx); font-weight: 740; line-height: 1.2; overflow-wrap: anywhere; }
+.work-meta { color: var(--muted); font-size: max(13px, 26rpx); line-height: 1.55; }
 .work-summary .work-meta { display: block; margin-top: 8rpx; color: #dbead5; overflow-wrap: anywhere; }
 .work-badge {
   display: inline-flex;
@@ -69,9 +69,49 @@
 .work-copy { font-size: 32rpx; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .work-copy + .work-section { margin-top: 20rpx; padding-top: 20rpx; border-top: 1rpx solid var(--line); }
 .work-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6rpx 16rpx; margin-bottom: 14rpx; }
-.work-heading { font-size: 33rpx; font-weight: 730; }
+.work-heading { font-size: max(16px, 33rpx); font-weight: 730; }
 .work-message { display: flex; align-items: center; gap: 16rpx; padding: 26rpx 24rpx; color: var(--muted); font-size: 28rpx; }
 .work-message image { flex: none; width: 36rpx; height: 36rpx; }
 .work-message--stack { align-items: stretch; flex-direction: column; }
 .work-pagination { display: grid; gap: 12rpx; justify-items: center; margin-top: 18rpx; }
 .work-page .work-button { width: 100%; }
+.work-editor { display: grid; gap: 16rpx; }
+.work-edit-date, .work-edit-note {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6rpx;
+  padding: 9px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  font-size: max(15px, 28rpx);
+}
+.work-edit-date { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; }
+.work-edit-date image { flex: none; width: 16px; height: 16px; }
+.work-edit-note { min-height: 84px; line-height: 1.5; }
+.work-edit-note:focus { border-color: var(--accent); background: var(--surface); }
+.work-record-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: max(8px, 16rpx);
+  margin-top: 20rpx;
+}
+.work-record-actions--full { grid-template-columns: minmax(0, 1fr); }
+.work-record-actions > .mmw-button {
+  width: 100%;
+  min-height: max(44px, 88rpx);
+  padding: 8rpx 16rpx;
+  border-radius: var(--radius-sm);
+  font-size: max(14px, 28rpx);
+  box-shadow: none;
+}
+.work-record-actions .mmw-button--primary:not([disabled]) {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.work-record-actions .work-withdraw:not([disabled]) {
+  border-color: transparent;
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+.work-edit-error { color: var(--danger); }

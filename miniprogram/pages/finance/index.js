@@ -22,7 +22,7 @@ function blanks() {
   return {
     stages: listState(), bills: listState(), candidates: listState(), history: listState(), events: listState(),
     currentStage: null, stagePickerOpen: false, stageSettings: false, stageDraft: stageForm(), selectedStages: [], selectedStageKeys: {}, overview: null,
-    panel: '', activeBill: null, eventTarget: null, eventDraft: null, proofItems: [], recordedProofs: {}, batchItems: [], batchKeys: {},
+    panel: '', panelHasParent: false, activeBill: null, eventTarget: null, eventDraft: null, proofItems: [], recordedProofs: {}, batchItems: [], batchKeys: {},
   }
 }
 
@@ -336,10 +336,18 @@ Page({
     this.setData({ stageSettings: !this.data.stageSettings, stageDraft: stageForm(this.data.currentStage), stageError: '' })
   },
 
+  parentPanel(panel) {
+    if (['due', 'event', 'remove'].includes(panel) && this._mutationFromBill) return 'bill'
+    if (panel === 'bill' && this._billFromHistory) return 'history'
+    if (panel === 'history' && this._historyFromPicker) return 'student'
+    return ''
+  },
+
   showPanel(panel, changes = {}) {
     const leavingBill = this.data.panel === 'bill' && panel !== 'bill'
     if (leavingBill) this.next('proof')
-    this.setData({ panel, panelTitle: PANEL_TITLES[panel] || '', formError: '', ...(leavingBill ? { proofLoading: '' } : {}), ...changes }, () => {
+    this.setData({ panel, panelHasParent: Boolean(this.parentPanel(panel)), panelTitle: PANEL_TITLES[panel] || '',
+      formError: '', ...(leavingBill ? { proofLoading: '' } : {}), ...changes }, () => {
       if (this.data.panel !== panel) return
       const key = sheetLists[panel]
       if (key) this.fillList(key)
@@ -352,17 +360,17 @@ Page({
 
   closePanel() {
     if (this.data.saving || this.data.picking) return
-    const { panel } = this.data
-    if (['due', 'event', 'remove'].includes(panel) && this._mutationFromBill) {
+    const parent = this.parentPanel(this.data.panel)
+    if (parent === 'bill') {
       this.showPanel('bill', { proofItems: [] })
       return
     }
-    if (panel === 'bill' && this._billFromHistory) {
+    if (parent === 'history') {
       this.resetList('events')
       this.showPanel('history', { activeBill: null })
       return this.loadHistory()
     }
-    if (panel === 'history' && this._historyFromPicker) {
+    if (parent === 'student') {
       this.resetList('history')
       this.showPanel('student')
       return

@@ -87,7 +87,7 @@ Page({
         return
       }
       this.setData({ submitted: true })
-      this.goEntry()
+      this.openEnrollmentHistory()
     } catch (error) {
       if (!this._closed) this.setData({ error: error.message || '登记失败，请重试。' })
     } finally {
@@ -95,12 +95,23 @@ Page({
     }
   },
 
+  openEnrollmentHistory() {
+    const route = 'pages/enrollment-history/index'
+    const pages = getCurrentPages()
+    const index = pages.map((page) => page.route).lastIndexOf(route)
+    const redirect = () => wx.redirectTo({
+      url: '/' + route,
+      fail: () => {
+        if (!this._closed) wx.showToast({ title: '暂时无法打开登记记录，请重试。', icon: 'none' })
+      },
+    })
+    if (index >= 0) wx.navigateBack({ delta: pages.length - index - 1, fail: redirect })
+    else redirect()
+  },
+
   goEntry() {
-    const success = () => {
-      if (this.data.submitted) wx.showToast({ title: '登记已提交，等待审核', icon: 'none' })
-    }
-    const relaunch = () => wx.reLaunch({ url: '/pages/index/index', success })
-    if (getCurrentPages().length > 1) wx.navigateBack({ success, fail: relaunch })
+    const relaunch = () => wx.reLaunch({ url: '/pages/index/index' })
+    if (getCurrentPages().length > 1) wx.navigateBack({ fail: relaunch })
     else relaunch()
   },
 })

@@ -5,7 +5,7 @@ const { enterBannerTab } = require('../utils/tool-banner-ad')
 const tabs = [
   { id: 0, path: '/pages/home/index', label: '我的孩子', icon: 'child' },
   { id: 1, path: '/pages/dynamics/index', label: '托管动态', icon: 'feed' },
-  { id: 3, path: '/pages/tools/index', label: '实用工具', icon: 'toolbox', requiresTools: true, bannerPlacement: 'tools' },
+  { id: 3, path: '/pages/tools/index', label: '实用工具', icon: 'toolbox-line', requiresTools: true, bannerPlacement: 'tools' },
   { id: 2, path: '/pages/profile/index', label: '我的', icon: 'profile', bannerPlacement: 'profile' },
 ]
 let switching = false

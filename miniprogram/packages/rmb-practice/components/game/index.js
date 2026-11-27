@@ -4,7 +4,7 @@ const { canUseTools } = require('../../../../utils/navigation')
 const { getToolMembershipStatus } = require('../../../../utils/tool-membership')
 const {
   MAX_MONEY_PIECES, restoreCampaign, advanceCampaign, unlockCampaign, updateCampaignRound,
-  remainingLevels, questionView, checkAnswer,
+  remainingLevels, nextGroupSize, questionView, checkAnswer,
 } = require('../../../../utils/rmb-practice')
 
 const MONEY_ASSETS = '/packages/rmb-practice/assets/money/'
@@ -71,7 +71,7 @@ Component({
   pageLifetimes: {
     show() {
       this._visible = true
-      void this.refreshMembership()
+      void this.refreshMembership({ force: true })
       const request = this._unlockRequest
       if (!request?.adCovered) return
       request.adCovered = false
@@ -106,16 +106,18 @@ Component({
       this.saveProgress(progress, { feedback: '', offerMessage: '' })
       void this.refreshMembership()
     },
-    async refreshMembership() {
+    async refreshMembership({ force = false, start = true } = {}) {
       if (!this.isAvailable()) return
       const scope = this._scope
       try {
-        const { lifetimeMember } = await getToolMembershipStatus()
-        if (!this.isAvailable() || this._scope !== scope || lifetimeMember === this.data.lifetimeMember) return
-        this.setData({ lifetimeMember })
-        if (lifetimeMember === true && !this._progress.round && !this._unlockRequest) {
-          this.saveProgress(unlockCampaign(this._progress, 1), { offerMessage: '' })
+        const { lifetimeMember } = await getToolMembershipStatus({ force })
+        if (!this.isAvailable() || this._scope !== scope) return
+        if (lifetimeMember !== this.data.lifetimeMember) this.setData({ lifetimeMember })
+        if (start && lifetimeMember && !this._progress.round && !this._unlockRequest) {
+          const next = unlockCampaign(this._progress, 1)
+          if (next !== this._progress) this.saveProgress(next, { offerMessage: '' })
         }
+        return lifetimeMember
       } catch {}
     },
     isAvailable(requireVisible = true) {
@@ -144,12 +146,16 @@ Component({
     },
     render(changes = {}) {
       const { cleared, trialCleared, round, source } = this._progress
-      const stage = round ? (round.finished ? 'cleared' : 'playing') : 'gate'
+      const remaining = remainingLevels(this._progress)
+      const atBoundary = (!round || round.finished) && !remaining
+      const unlockSize = atBoundary
+        ? nextGroupSize(this._progress, this._settings.bonusOrdersPerSet)
+        : this._settings.bonusOrdersPerSet
+      const stage = atBoundary && !unlockSize ? 'complete' : round ? (round.finished ? 'cleared' : 'playing') : 'gate'
       this.setData({
-        ready: true, stage, cleared, source, levelNumber: cleared + Number(stage !== 'cleared'),
+        ready: true, stage, cleared, source, levelNumber: cleared + Number(stage === 'playing' || stage === 'gate'),
         trialRemaining: Math.max(0, this._settings.regularBeforeBonus - trialCleared),
-        remaining: remainingLevels(this._progress),
-        unlockSize: this._settings.bonusOrdersPerSet,
+        remaining, unlockSize,
         rewardReady: !!this._reward,
         question: round ? levelQuestion(round) : null,
         revealedAmount: stage === 'playing' ? this.data.revealedAmount : '',
@@ -218,13 +224,12 @@ Component({
       }
     },
     async nextLevel() {
-      if (!this.isAvailable() || this.data.stage === 'playing' || this._unlockRequest) return
+      if (!this.isAvailable() || ['playing', 'complete'].includes(this.data.stage) || this._unlockRequest) return
       if (this._reward) {
         this.applyReward()
         return
       }
-      let next = advanceCampaign(this._progress, this._settings.regularBeforeBonus)
-      if (!next.round && this.data.lifetimeMember) next = unlockCampaign(next, 1)
+      const next = advanceCampaign(this._progress, this._settings.regularBeforeBonus)
       if (next !== this._progress) this.saveProgress(next, { feedback: '', offerMessage: '' })
       if (next.round) return
 
@@ -233,6 +238,16 @@ Component({
       const requestCurrent = () => this._unlockRequest === request && !request.cancelled && this.isAvailable(false)
       this.setData({ unlocking: true, offerMessage: '' })
       try {
+        const lifetimeMember = await this.refreshMembership({ force: true, start: false })
+        if (!requestCurrent() || !this._visible) return
+        if (lifetimeMember === undefined) {
+          this.setData({ offerMessage: '暂时无法确认会员状态，请重试。' })
+          return
+        }
+        if (lifetimeMember) {
+          this.saveProgress(unlockCampaign(this._progress, 1), { offerMessage: '' })
+          return
+        }
         await runToolActionWithAd(this, {
           toolKey: RMB_TOOL_KEY,
           isActionCurrent: requestCurrent,
@@ -244,23 +259,23 @@ Component({
               this.saveProgress(freeLevel)
               return false
             }
+            request.reward = unlockCampaign(this._progress, this._settings.bonusOrdersPerSet)
             this.render()
-            return true
+            return Boolean(request.reward.round)
           },
           confirmAd: () => new Promise(resolve => wx.showModal({
             title: '开启下一组',
-            content: '完整观看一段视频，解锁接下来的 ' + this._settings.bonusOrdersPerSet + ' 关。关卡可以下次接着玩。',
+            content: '完整观看一段视频，解锁接下来的 ' + remainingLevels(request.reward) + ' 关。关卡可以下次接着玩。',
             confirmText: '看视频', cancelText: '稍后再玩',
             success: ({ confirm }) => resolve(confirm === true && requestCurrent()),
             fail: () => resolve(false),
           })),
-          run: async (canProceed, tool) => {
+          run: async (canProceed) => {
             if (!this._visible && request.adCovered) {
               await new Promise(resolve => { request.resumeOnShow = resolve })
             }
             if (!canProceed() || !this.isAvailable()) return
-            const { bonusOrdersPerSet } = rmbPracticeSettings(tool.rmbPractice ?? {})
-            this._reward = unlockCampaign(this._progress, this.data.lifetimeMember ? 1 : bonusOrdersPerSet)
+            this._reward = request.reward
             this.applyReward()
           },
         })

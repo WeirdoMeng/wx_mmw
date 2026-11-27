@@ -203,16 +203,16 @@ Page({
 
   clearBatch() {
     if (this.data.capturing || this.data.choosing || this.data.closing || !this.data.photos.length) return
-    this.confirmDiscard('返回', () => this.setData({ photos: [] }, () => this.measureCameraGuide()))
+    this.confirmDiscard('清空', () => this.setData({ photos: [] }, () => this.measureCameraGuide()))
   },
 
   confirmDiscard(action, discard) {
     if (this._confirmingExit) return
     this._confirmingExit = true
     wx.showModal({
-      title: '清空已拍摄',
-      content: action + '后刚刚拍摄的照片将被清空，是否确认丢弃已拍摄的照片',
-      cancelText: '取消', confirmText: '确定',
+      title: '放弃已拍照片',
+      content: '已拍摄的照片将被丢弃，需要重新拍摄。',
+      cancelText: '取消', confirmText: action,
       success: ({ confirm }) => { if (confirm && this._alive && !this.data.closing) discard() },
       complete: () => { this._confirmingExit = false },
     })

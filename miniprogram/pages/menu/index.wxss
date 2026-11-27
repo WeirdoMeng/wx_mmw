@@ -10,8 +10,8 @@
 .menu-photo,
 .menu-state {
   overflow: hidden;
-  border-radius: 40rpx;
-  box-shadow: 0 8rpx 24rpx rgba(25, 72, 54, .065);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
 }
 
 .menu-state {
@@ -31,8 +31,8 @@
   align-items: center;
   gap: 17rpx;
   padding: 24rpx 21rpx;
-  border-bottom: 2rpx dashed rgba(18, 61, 48, .25);
-  background: linear-gradient(116deg, #ecf1d4, var(--lime));
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
 }
 
 .menu-week-icon {
@@ -79,7 +79,7 @@
   margin: 0;
   padding: 4rpx 0;
   border: 1rpx solid var(--line);
-  border-radius: 25rpx;
+  border-radius: var(--radius-sm);
   color: var(--muted);
   background: var(--canvas);
   font-size: 13px;
@@ -144,8 +144,8 @@
   width: 100%;
   height: 76px;
   padding: 11px 12px;
-  border: 1rpx solid var(--line);
-  border-radius: 25rpx;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
   color: var(--ink);
   background: var(--field);
   font-size: 15px;
@@ -154,6 +154,7 @@
 
 .menu-input:focus {
   border-color: var(--accent);
+  background: var(--surface);
 }
 
 .menu-optional,
@@ -186,7 +187,7 @@
   min-height: 44px;
   margin: 0;
   padding: 6rpx 16rpx;
-  border-radius: 999rpx;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   text-align: center;
   white-space: nowrap;
@@ -213,7 +214,17 @@
   min-height: 48px;
   margin: 22rpx auto 0;
   padding: 10rpx 20rpx;
-  border-radius: 999rpx;
+  border-radius: var(--radius-sm);
   font-size: 16px;
   text-align: center;
+}
+
+@media (max-width: 360px) {
+  .menu-days {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .menu-days .menu-day { width: 100%; }
 }

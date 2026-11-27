@@ -30,11 +30,9 @@
   </view>
 
   <view wx:if="{{pdfDocumentId}}" class="pinyin-card pinyin-preview">
-    <view class="pinyin-preview-heading">
-      <text class="pinyin-label" aria-role="heading">PDF 预览</text>
-      <button class="pinyin-button pinyin-export" bindtap="exportPdf" loading="{{exporting}}"
-        disabled="{{generating || exporting}}">导出 A4 PDF</button>
-    </view>
+    <text class="pinyin-label" aria-role="heading">PDF 预览</text>
+    <button class="pinyin-button pinyin-export" bindtap="exportPdf" loading="{{exporting}}"
+      disabled="{{generating || exporting}}">导出 A4 PDF</button>
     <text wx:if="{{error}}" class="pinyin-error" aria-live="polite">{{error}}</text>
     <pdf-page-preview document-id="{{pdfDocumentId}}" />
   </view>

@@ -54,19 +54,16 @@
         </view>
 
         <view class="home-section">
-          <view class="home-section-head">
-            <view class="home-section-title">
-              <view class="section-icon"><image src="/images/ui/message.png" mode="aspectFit" aria-hidden="true" /></view>
-              <text class="home-heading">{{staff ? '完成反馈' : '老师反馈'}}</text>
-            </view>
-            <text wx:if="{{staff}}" class="home-muted">{{dateLabel}}</text>
-          </view>
           <view wx:if="{{dayLoading}}" class="mmw-surface home-message"><text>正在加载当天记录…</text></view>
           <view wx:elif="{{dayError}}" class="mmw-surface home-message home-message--error">
             <text>{{dayError}}</text><button class="retry-action" bindtap="loadSession">重试</button>
           </view>
           <block wx:elif="{{staff}}">
             <view class="mmw-surface teacher-form">
+              <view class="home-section-head">
+                <text class="home-heading" aria-role="heading">完成反馈</text>
+                <text class="home-muted">{{dateLabel}}</text>
+              </view>
               <view class="home-pair" aria-label="整体完成情况">
                 <button class="feedback-option {{editorStatus === 'pending' ? 'feedback-option--pending' : ''}}" disabled="{{saving || picking}}" aria-pressed="{{editorStatus === 'pending'}}" data-status="pending" bindtap="changeStatus">未完成</button>
                 <button class="feedback-option {{editorStatus === 'done' ? 'feedback-option--done' : ''}}" disabled="{{saving || picking}}" aria-pressed="{{editorStatus === 'done'}}" data-status="done" bindtap="changeStatus">已完成</button>
@@ -88,19 +85,22 @@
               </view>
             </view>
           </block>
-          <button wx:elif="{{feedbackPreview}}" class="mmw-surface preview-card" bindtap="openFeedback" aria-label="查看反馈详情">
+          <button wx:elif="{{feedbackPreview}}" class="mmw-surface preview-card" bindtap="openFeedback"
+            aria-label="{{'查看反馈详情，' + (feedbackPreview.status === 'done' ? '已完成' : '未完成') + (feedbackPreview.count ? '，' + feedbackPreview.count + ' 张照片' : '')}}">
             <view class="preview-heading">
-              <view class="preview-copy">
-                <view class="home-badge {{feedbackPreview.status === 'done' ? '' : 'home-badge--pending'}}">
-                  <image wx:if="{{feedbackPreview.status === 'done'}}" src="/images/ui/check.png" mode="aspectFit" />
-                  <text>{{feedbackPreview.status === 'done' ? '已完成' : '未完成'}}</text>
-                </view>
-                <text wx:if="{{feedbackPreview.note}}" class="preview-note">{{feedbackPreview.note}}</text>
-                <text class="preview-link">查看反馈{{feedbackPreview.count ? ' · ' + feedbackPreview.count + ' 张照片' : ''}}</text>
+              <view class="home-badge {{feedbackPreview.status === 'done' ? '' : 'home-badge--pending'}}">
+                <image wx:if="{{feedbackPreview.status === 'done'}}" src="/images/ui/check.png" mode="aspectFit" aria-hidden="true" />
+                <text>{{feedbackPreview.status === 'done' ? '已完成' : '未完成'}}</text>
               </view>
-              <image class="preview-arrow" src="/images/ui/next.png" mode="aspectFit" />
+              <view class="preview-link">
+                <text>查看详情</text>
+                <image class="preview-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
+              </view>
             </view>
-            <mmw-photos wx:if="{{feedbackPreview.photos.length}}" items="{{feedbackPreview.photos}}" passive />
+            <text wx:if="{{feedbackPreview.note}}" class="preview-note">{{feedbackPreview.note}}</text>
+            <view wx:if="{{feedbackPreview.photos.length}}" class="preview-photos">
+              <mmw-photos items="{{feedbackPreview.photos}}" total-count="{{feedbackPreview.count}}" passive />
+            </view>
           </button>
           <view wx:else class="mmw-surface home-message">
             <image class="home-icon" src="/images/ui/message.png" mode="aspectFit" /><text>当天暂无老师反馈</text>
@@ -111,6 +111,7 @@
   </view>
   <view class="home-bottom-space" />
 
+  <mmw-popup-back open="{{!!sheet}}" bind:dismiss="closeSheet">
   <view wx:if="{{sheet}}" class="home-overlay">
     <view class="home-overlay__mask" bindtap="closeSheet" catchtouchmove="preventBubble" />
     <view wx:if="{{sheet === 'students'}}" class="student-drawer {{studentKeyboardHeight ? 'student-drawer--typing' : ''}}">
@@ -171,4 +172,5 @@
       <button class="mmw-button mmw-button--primary home-control sheet-submit" loading="{{submitting}}" disabled="{{submitting || picking}}" bindtap="submitAssignment">上传到所选日期</button>
     </view>
   </view>
+  </mmw-popup-back>
 </view>

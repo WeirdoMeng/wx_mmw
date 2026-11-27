@@ -9,9 +9,12 @@
         <text class="week-day-label">{{day.label}}</text>
         <text class="week-day-date">{{day.shortDate}}</text>
       </view>
-      <text wx:for="{{dishes}}" wx:for-item="dish" wx:key="key"
+      <view wx:for="{{dishes}}" wx:for-item="dish" wx:key="key"
         class="week-cell {{day[dish.key] ? '' : 'week-cell--empty'}}"
-        aria-label="{{day.label}}{{dish.label}}，{{day[dish.key] || '未填写'}}">{{day[dish.key] || '—'}}</text>
+        aria-label="{{day.label}}{{dish.label}}，{{day[dish.key] || '未填写'}}">
+        <text class="week-cell-label" aria-hidden="true">{{dish.label}}</text>
+        <text class="week-cell-value">{{day[dish.key] || '—'}}</text>
+      </view>
     </view>
   </view>
 </template>

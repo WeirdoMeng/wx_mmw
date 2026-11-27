@@ -22,7 +22,7 @@
         <view class="story-cover">
           <image wx:if="{{item.coverUrl}}" src="{{item.coverUrl}}" mode="aspectFill" lazy-load="true" aria-hidden="true"
             data-id="{{item.id}}" data-url="{{item.coverUrl}}" data-cover-id="{{item.coverId}}" binderror="onCoverError" />
-          <image wx:else class="story-cover-fallback" src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" />
+          <image wx:else class="story-cover-fallback" src="{{toolKey === 'idiom-stories' ? '/images/tool-icons/idiom-stories.png' : '/images/tool-icons/story-library.png'}}" mode="aspectFit" aria-hidden="true" />
           <view class="story-card-icon" aria-hidden="true">
             <view class="story-play-icon" />
           </view>
@@ -51,14 +51,16 @@
       <view class="story-player-cover">
         <image wx:if="{{player.coverUrl}}" src="{{player.coverUrl}}" mode="aspectFill" aria-hidden="true"
           data-id="{{player.id}}" data-url="{{player.coverUrl}}" data-cover-id="{{player.coverId}}" binderror="onCoverError" />
-        <image wx:else class="story-cover-fallback" src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" />
+        <image wx:else class="story-cover-fallback" src="{{toolKey === 'idiom-stories' ? '/images/tool-icons/idiom-stories.png' : '/images/tool-icons/story-library.png'}}" mode="aspectFit" aria-hidden="true" />
       </view>
       <view class="story-player-text">
         <text class="story-player-title">{{player.title}}</text>
         <text wx:if="{{player.message}}" class="story-player-message {{player.status === 'error' ? 'story-player-error' : ''}}"
           aria-live="polite">{{player.message}}</text>
       </view>
+    </view>
 
+    <view class="story-player-controls">
       <view class="story-progress">
         <text>{{player.elapsedLabel}}</text>
         <slider min="0" max="{{player.duration || 1}}" value="{{player.elapsed}}" step="1" block-size="14"
@@ -67,20 +69,22 @@
         <text>{{player.durationLabel}}</text>
       </view>
 
-      <button class="story-player-toggle" bindtap="togglePlayer" disabled="{{player.status === 'loading' || copying}}"
-        aria-label="{{player.status === 'adReady' ? '看广告播放' : player.status === 'playing' || player.status === 'buffering' ? '暂停' : player.status === 'error' ? '重试播放' : player.status === 'finished' ? '重新播放' : '播放'}}">
-        <view wx:if="{{player.status !== 'loading' && player.status !== 'adReady'}}"
-          class="{{player.status === 'playing' || player.status === 'buffering' ? 'story-pause-icon' : 'story-play-icon'}}" aria-hidden="true" />
-        <text>{{player.status === 'adReady' ? '看广告播放' : player.status === 'loading' ? '正在准备' : player.status === 'playing' || player.status === 'buffering' ? '暂停' : player.status === 'error' ? '重试播放' : player.status === 'finished' ? '重新播放' : '播放'}}</text>
-      </button>
-      <button class="story-player-close" bindtap="backToStories">返回列表</button>
+      <view class="story-player-actions">
+        <button class="story-player-toggle" bindtap="togglePlayer" disabled="{{player.status === 'loading' || copying}}"
+          aria-label="{{player.status === 'loading' ? '正在准备' : player.status === 'playing' || player.status === 'buffering' ? '暂停' : player.status === 'error' ? '重试播放' : player.status === 'finished' ? '重新播放' : '播放'}}">
+          <view wx:if="{{player.status !== 'loading'}}"
+            class="{{player.status === 'playing' || player.status === 'buffering' ? 'story-pause-icon' : 'story-play-icon'}}" aria-hidden="true" />
+          <text>{{player.status === 'loading' ? '正在准备' : player.status === 'playing' || player.status === 'buffering' ? '暂停' : player.status === 'error' ? '重试播放' : player.status === 'finished' ? '重新播放' : '播放'}}</text>
+        </button>
+        <button class="story-player-close" bindtap="backToStories">返回列表</button>
+      </view>
       <button wx:if="{{loadError && player.status === 'finished'}}" class="story-button story-next-retry" bindtap="retryList">重试加载下一篇</button>
     </view>
 
     <view wx:if="{{toolKey === 'idiom-stories' && player.transcript}}" class="story-transcript">
       <view class="story-transcript-header">
         <text class="story-transcript-title">故事原文</text>
-        <button class="story-button story-transcript-copy" bindtap="copyTranscript" loading="{{copying}}" disabled="{{copying || player.status === 'loading' || player.status === 'adReady'}}">复制原文</button>
+        <button class="story-button story-transcript-copy" bindtap="copyTranscript" loading="{{copying}}" disabled="{{copying || player.status === 'loading'}}">复制原文</button>
       </view>
       <text wx:if="{{copyError}}" class="story-transcript-error" aria-live="polite">{{copyError}}</text>
       <text class="story-transcript-content">{{player.transcript}}</text>

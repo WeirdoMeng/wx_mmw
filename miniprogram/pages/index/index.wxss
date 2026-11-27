@@ -1,7 +1,7 @@
 .join-page {
   min-height: 100vh;
   padding: 44rpx 34rpx 56rpx;
-  padding-top: clamp(34rpx, 8vh, 66px);
+  padding-top: clamp(22rpx, 4vh, 40px);
   padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
   background: radial-gradient(ellipse at 100% 4%, #f9e7bb 0, rgba(249, 231, 187, 0) 72%),
     linear-gradient(164deg, #edf4df 0, var(--canvas) 62%);
@@ -12,7 +12,7 @@
   margin: 0 auto;
   padding: 10rpx;
   border: 2rpx solid rgba(255, 255, 255, .86);
-  border-radius: 41rpx;
+  border-radius: var(--radius);
   background: var(--surface);
   box-shadow: 0 16rpx 44rpx rgba(18, 61, 48, .12);
 }
@@ -21,13 +21,13 @@
   position: relative;
   isolation: isolate;
   display: flex;
-  min-height: 284rpx;
+  min-height: 245rpx;
   align-items: center;
   justify-content: space-between;
   gap: 10rpx;
   overflow: hidden;
   padding: 24rpx 26rpx 24rpx 32rpx;
-  border-radius: 32rpx 32rpx 22rpx 22rpx;
+  border-radius: var(--radius-sm);
   color: #fffdf8;
   background: linear-gradient(123deg, #123d30 8%, #205a40 70%, #35684c);
 }
@@ -53,10 +53,10 @@
 .join-title {
   margin-top: 15rpx;
   font-family: 'Songti SC', 'Noto Serif CJK SC', serif;
-  font-size: 61rpx;
+  font-size: max(23px, 55rpx);
   font-weight: 800;
   line-height: 1.18;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .join-illustration {
@@ -83,13 +83,14 @@
   width: 100%;
   min-height: 48px;
   min-height: max(48px, 104rpx);
-  justify-content: flex-start;
+  justify-content: center;
   gap: 15rpx;
   margin: 0;
-  padding: 9rpx 20rpx 9rpx 12rpx;
-  font-size: 31rpx;
+  padding: 9rpx 20rpx;
+  border-radius: var(--radius-sm);
+  font-size: max(15px, 30rpx);
   font-weight: 720;
-  text-align: left;
+  text-align: center;
 }
 
 .join-actions .join-scan[disabled] { justify-content: center; }
@@ -105,7 +106,7 @@
 }
 
 .join-scan-icon image { width: 34rpx; height: 34rpx; }
-.join-scan-arrow { flex: none; width: 28rpx; height: 28rpx; margin-left: auto; }
+.join-scan-arrow { flex: none; width: 28rpx; height: 28rpx; }
 .join-actions .join-retry { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; margin-top: 12rpx; color: var(--accent); font-size: 28rpx; font-weight: 650; }
 
 .join-services { max-width: 432px; margin: 36rpx auto 0; }
@@ -122,4 +123,4 @@
 .join-service-icon--warm { background: var(--warm); }
 .join-service-icon image { width: 34rpx; height: 34rpx; }
 .join-service-name { margin-top: 13rpx; color: var(--ink); font-size: 30rpx; font-weight: 720; line-height: 1.3; }
-.join-service-details { display: block; margin-top: 5rpx; color: var(--muted); font-size: 25rpx; line-height: 1.5; }
+.join-service-details { display: block; margin-top: 5rpx; color: var(--muted); font-size: max(12px, 25rpx); line-height: 1.5; }

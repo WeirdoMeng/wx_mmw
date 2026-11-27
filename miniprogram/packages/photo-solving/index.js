@@ -259,7 +259,7 @@ Page({
   discardCrossParts() {
     if (this.data.busy || this._capture || this._albumPicking || !this._crossParts.length) return
     wx.showModal({
-      title: '清空已拍摄', content: '返回后将清空当前已确认的题目片段。', confirmText: '清空',
+      title: '清空已拍摄片段', content: '当前已确认的题目片段将被清空，需要重新拍摄。', confirmText: '清空',
       success: ({ confirm }) => {
         if (!confirm || !this._active || this.data.phase !== 'capture' || this.data.busy ||
           this._capture || this._albumPicking) return

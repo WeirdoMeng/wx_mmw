@@ -9,6 +9,9 @@
         <text>{{retryable ? '点按重试' : '照片暂不可用'}}</text>
       </view>
     </view>
+    <view wx:if="{{totalCount > tiles.length && index === tiles.length - 1}}" class="photo-frame photo-total" aria-hidden="true">
+      <text>共 {{totalCount}} 张</text>
+    </view>
     <view wx:if="{{!passive}}" class="photo-frame photo-hit" bindtap="onPreview" data-index="{{index}}"
       aria-role="button" aria-disabled="{{disabled}}"
       aria-label="{{(item.failed || !item.source) && retryable ? '重试第 ' + (index + 1) + ' 张照片' : '查看第 ' + (index + 1) + ' 张照片'}}" />

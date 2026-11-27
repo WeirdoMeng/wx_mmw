@@ -70,7 +70,6 @@ Component({
   },
   data: {
     open: false,
-    portalSupported: false,
     view: 'days',
     index: 0,
     weekdays: WEEKDAYS,
@@ -89,11 +88,6 @@ Component({
         const { index, view, fields } = this.data
         this.render(index, fields === 'month' && view === 'days' ? 'months' : view)
       }
-    },
-  },
-  lifetimes: {
-    attached() {
-      this.setData({ portalSupported: typeof wx.canIUse === 'function' && wx.canIUse('root-portal') })
     },
   },
   pageLifetimes: {

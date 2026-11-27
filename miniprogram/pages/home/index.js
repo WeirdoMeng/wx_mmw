@@ -1,8 +1,9 @@
-const {request, uploadImages} = require('../../utils/api')
+const {request} = require('../../utils/api')
 const {fillShortList} = require('../../utils/list-pagination')
 const {syncTab, getNavigationInsets} = require('../../utils/navigation')
 const {shareCardFields} = require('../../utils/share-preview')
 const {MAX_PHOTOS, choosePhotos} = require('../../utils/photo-picker')
+const {prepareImages, appendPhotos} = require('../../utils/photo-draft')
 const {formatGrade} = require('../profile/fields')
 const {todayKey, dateLabel, parseDate, calendarDays} = require('../../components/mmw-calendar/date')
 
@@ -39,23 +40,6 @@ function previewFrom(feedback) {
     count: images.length,
     photos: images.slice(0, 3),
   }
-}
-
-async function prepareImages(photos, isCurrent, onUploaded) {
-  const result = photos.slice()
-  for (const [index, photo] of result.entries()) {
-    if (!isCurrent()) return null
-    if (photo.id) continue
-    const uploaded = await uploadImages([photo.localPath])
-    if (!uploaded[0] || !uploaded[0].id) throw new Error('照片尚未完整上传，请重试')
-    result[index] = {...photo, ...uploaded[0]}
-    onUploaded(result.slice())
-  }
-  return result
-}
-
-function appendPhotos(previous, selected) {
-  return [...new Map(previous.concat(selected).map((photo) => [photo.key, photo])).values()].slice(0, MAX_PHOTOS)
 }
 
 function detailPath(kind, {studentId, date, organizationId}) {

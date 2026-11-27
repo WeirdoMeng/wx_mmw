@@ -20,7 +20,7 @@ const MEDIA_READERS = {
 const ORGANIZATION_KEY = 'mmw.organization'
 const ORGANIZATION_FREE = new Set([
   'getSession', 'listOrganizations', 'selectOrganization',
-  'enrollmentInspect', 'enrollmentSubmit',
+  'enrollmentInspect', 'enrollmentSubmit', 'enrollmentList',
 ])
 const TOOL_SETTINGS_ACTIONS = new Set(['listTools', 'getBannerSettings'])
 const ORGANIZATION_MESSAGE = '当前机构已变更，请刷新页面后重试。'
@@ -354,7 +354,17 @@ async function storyAudioSource(url) {
   return result.tempFilePath
 }
 
-function renderToolPdfPage({ bytes, toolKey, categoryId }, page) {
+async function renderToolPdfPage({ bytes, filePath, toolKey, categoryId }, page) {
+  if (filePath) {
+    try {
+      return await toolTransport('uploadFile', '/api/v1/tools/pdf-preview', {
+        filePath, name: 'pdf', formData: { categoryId, page: String(page) }, timeout: 90_000,
+      })
+    } catch (error) {
+      if (error?.code === 'IMAGE_UPLOAD') throw new ServiceError('PDF_UPLOAD', 'PDF 上传失败，请重试。')
+      throw error
+    }
+  }
   const buffer = bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer
     : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
   const pdfBase64 = wx.arrayBufferToBase64(buffer)

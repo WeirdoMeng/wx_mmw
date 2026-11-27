@@ -8,8 +8,8 @@
     <view wx:if="{{loading}}" class="mmw-muted" aria-live="polite">正在核对机构二维码</view>
     <block wx:elif="{{submitted}}">
       <view class="auth-subtitle" aria-live="polite">登记已提交</view>
-      <view class="mmw-muted auth-copy">机构审核通过后，重新打开小程序即可进入。</view>
-      <button class="mmw-button mmw-button--primary auth-action" bindtap="goEntry">返回</button>
+      <view class="mmw-muted auth-copy">可在登记记录里查看机构审核进度。</view>
+      <button class="mmw-button mmw-button--primary auth-action" bindtap="openEnrollmentHistory">查看登记记录</button>
     </block>
     <form wx:elif="{{ready}}" class="register-form" bindsubmit="submit">
       <block wx:if="{{type === 'teacher'}}">

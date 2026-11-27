@@ -2,7 +2,7 @@
 
 .worksheet {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   color: var(--ink);
   font-size: 14px;
 }
@@ -13,7 +13,7 @@
   min-width: 0;
   padding: 15px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--lift);
 }
@@ -26,7 +26,7 @@
 
 .worksheet-operations, .worksheet-formats, .worksheet-columns {
   display: grid;
-  gap: 7px;
+  gap: 8px;
 }
 .worksheet-operations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .worksheet-formats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -46,6 +46,8 @@
   border-radius: 10px;
   font-size: 14px;
   line-height: 1.25;
+  text-align: center;
+  white-space: normal;
 }
 .worksheet .worksheet-choice::after,
 .worksheet .worksheet-primary::after, .worksheet .worksheet-secondary::after,
@@ -65,16 +67,17 @@
   display: flex;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: 46px;
   align-items: center;
   justify-content: space-between;
   gap: 7px;
   padding: 6px 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 10px;
   background: var(--field);
 }
-.worksheet-input { height: 44px; }
+.worksheet-input { height: 46px; font-size: 16px; }
+.worksheet-control:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .worksheet-control image, .worksheet-disclosure image { width: 16px; height: 16px; flex: none; }
 .worksheet-advanced { min-width: 0; border-block: 1px solid var(--line); }
 .worksheet .worksheet-disclosure { justify-content: space-between; font-weight: 650; }
@@ -91,7 +94,7 @@
 .worksheet-option picker { max-width: 100%; }
 .worksheet-option-select { min-height: 44px; }
 .worksheet-error { color: var(--danger); }
-.worksheet .worksheet-primary { background: var(--accent); color: #fff; font-weight: 710; }
+.worksheet .worksheet-primary { min-height: 46px; background: var(--accent); color: #fff; font-weight: 710; }
 .worksheet .worksheet-secondary { border: 1px solid var(--control-border); background: var(--field); font-weight: 680; }
 .worksheet .worksheet-primary[disabled], .worksheet .worksheet-secondary[disabled] { opacity: .65; }
 

@@ -1,9 +1,10 @@
 .profile-group,
 .profile-message {
   overflow: hidden;
-  border-radius: 33rpx;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 8rpx 21rpx rgba(18, 61, 48, .06);
+  box-shadow: var(--lift);
 }
 
 .profile-pagination {
@@ -29,7 +30,7 @@
   margin: 0;
   padding: 14rpx 27rpx;
   color: var(--ink);
-  font-size: 28rpx;
+  font-size: max(14px, 28rpx);
   line-height: 1.45;
   text-align: left;
   overflow-wrap: anywhere;
@@ -42,7 +43,7 @@
 .profile-value {
   max-width: 61%;
   color: var(--muted);
-  font-size: 27rpx;
+  font-size: max(14px, 27rpx);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -92,7 +93,11 @@
 .profile-shortcuts {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 17rpx;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--lift);
 }
 
 .profile-shortcuts .profile-shortcut {
@@ -102,17 +107,18 @@
   align-items: center;
   gap: 15rpx;
   width: 100%;
-  min-height: 114rpx;
+  min-height: max(48px, 102rpx);
   overflow: hidden;
-  padding: 18rpx;
-  border-radius: 28rpx;
+  padding: 13rpx 20rpx;
+  border-radius: 0;
   color: var(--ink);
   background: var(--surface);
-  box-shadow: 0 7rpx 15rpx rgba(18, 61, 48, .06);
-  font-size: 28rpx;
+  font-size: max(14px, 28rpx);
   line-height: 1.4;
   text-align: left;
 }
+
+.profile-shortcuts .profile-shortcut + .profile-shortcut { border-top: 1px solid var(--line); }
 
 .profile-shortcut-arrow {
   display: grid;
@@ -120,11 +126,8 @@
   place-items: center;
   width: 45rpx;
   height: 45rpx;
-  border-radius: 50%;
-  background: rgba(255, 253, 248, .72);
 }
 
 .profile-shortcuts .profile-shortcut--pressed {
-  transform: translateY(2rpx);
-  opacity: .87;
+  background: var(--field);
 }

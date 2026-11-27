@@ -4,7 +4,7 @@
   <view class="dynamics-header" style="padding-top: {{topInset}}px">
     <view class="dynamics-brand" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
       <view class="mmw-mark" aria-hidden="true">
-        <image src="/images/ui/feed.png" mode="aspectFit" />
+        <image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" />
       </view>
       <text>{{organizationName}}</text>
     </view>
@@ -69,10 +69,10 @@
               bindtap="onEditMenu"
             ><image src="/images/ui/edit.png" mode="aspectFit" aria-hidden="true" />{{hasMenu ? '编辑菜谱' : '填写菜谱'}}</button>
           </view>
-          <template is="weekTable" data="{{weekRows, dishes}}" />
+          <template wx:if="{{hasMenu}}" is="weekTable" data="{{weekRows, dishes}}" />
           <text wx:if="{{!hasMenu}}" class="week-empty">这周还没有菜谱</text>
           <button wx:else class="week-view mmw-button mmw-button--white" bindtap="onOpenMenuDetail">
-            <image src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" />查看与分享
+            <text>查看菜谱</text><image src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
           </button>
         </view>
 
@@ -129,6 +129,7 @@
     <view wx:elif="{{authorized && type !== 'menu' && nextCursor}}" id="feed-pagination" style="height: 1px;" aria-hidden="true" />
   </view>
 </view>
+<mmw-popup-back open="{{authorized && role === 'teacher' && !!publishForm}}" bind:dismiss="onClosePublish">
 <view wx:if="{{authorized && role === 'teacher' && publishForm}}" class="publish-backdrop">
   <view class="publish-sheet" aria-role="dialog" aria-label="发布动态">
     <view class="publish-heading">
@@ -152,3 +153,4 @@
     </scroll-view>
   </view>
 </view>
+</mmw-popup-back>

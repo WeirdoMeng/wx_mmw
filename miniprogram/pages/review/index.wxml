@@ -40,6 +40,7 @@
   </block>
 </view>
 
+<mmw-popup-back open="{{!!active}}" bind:dismiss="closeReview">
 <view wx:if="{{active}}" class="review-mask">
   <view class="review-backdrop" catchtap="closeReview" catchtouchmove="preventScroll"></view>
   <view class="review-sheet" aria-role="dialog" aria-label="{{active.typeLabel}}审核">
@@ -117,3 +118,4 @@
     </view>
   </view>
 </view>
+</mmw-popup-back>

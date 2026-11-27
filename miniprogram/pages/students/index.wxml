@@ -63,6 +63,7 @@
   </view>
 </view>
 
+<mmw-popup-back open="{{!loading && !error && !!activeId}}" bind:dismiss="onCloseStudent">
 <view wx:if="{{!loading && !error && activeId}}" class="student-sheet-mask">
   <view class="student-sheet" aria-role="dialog" aria-label="家长信息">
     <view class="student-sheet-header">
@@ -105,3 +106,4 @@
     </scroll-view>
   </view>
 </view>
+</mmw-popup-back>

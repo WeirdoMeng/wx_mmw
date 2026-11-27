@@ -97,6 +97,8 @@ function isAdError(error) {
   return error?.code === 'HANDWRITING_ERASE_AD_REQUIRED' || error?.code === 'PHOTO_SOLVING_AD_REQUIRED'
 }
 
+class EraseAdError extends Error {}
+
 function settled(status) {
   return status === 'done' || status === 'failed'
 }
@@ -381,7 +383,8 @@ Page({
       task.ad = null
       if (!current()) return false
       if (outcome !== true && outcome !== MEMBER_AD_EXEMPT) {
-        if (ad.getFailure()) throw new Error(toolAdFailureMessage(ad.getFailure()))
+        const failure = ad.getFailure()
+        if (failure) throw new EraseAdError(toolAdFailureMessage(failure))
         return false
       }
       submission.watched = outcome === true
@@ -453,6 +456,10 @@ Page({
           }
         } catch (error) {
           if (!current() || this.handleUnavailable(error)) return
+          if (error instanceof EraseAdError) {
+            this.updatePage(index, { status: 'failed', error: error.message })
+            break
+          }
           if (isPermitError(error) || isAdError(error)) {
             upload.ready = false
             upload.watched = false

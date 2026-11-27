@@ -9,9 +9,13 @@ page {
 }
 
 .contact-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
   overflow: hidden;
   min-width: 0;
-  padding: 32rpx 36rpx 34rpx;
+  padding: 22rpx 31rpx;
   border-radius: var(--radius);
   color: var(--surface);
   background: var(--stage);
@@ -20,45 +24,34 @@ page {
 .contact-brand {
   display: block;
   color: var(--lime);
-  font-size: 26rpx;
+  font-size: max(12px, 26rpx);
   font-weight: 650;
 }
 
 .contact-hero-main {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  margin-top: 10rpx;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7rpx;
+  min-width: 0;
 }
 
 .contact-title {
   display: block;
-  font-size: 58rpx;
+  font-size: max(25px, 53rpx);
   font-weight: 750;
   line-height: 1.16;
 }
 
-.contact-title-line { display: block; }
-
 .contact-notebook {
   display: block;
   flex: 0 0 auto;
-  width: 214rpx;
-  height: 161rpx;
-}
-
-.contact-intro {
-  display: block;
-  max-width: 35em;
-  margin-top: 14rpx;
-  color: #e9f0e5;
-  font-size: 28rpx;
-  line-height: 1.6;
+  width: 156rpx;
+  height: 112rpx;
 }
 
 .contact-support {
-  margin-top: 24rpx;
+  margin-top: 20rpx;
   padding: 27rpx;
   border: 2rpx solid var(--line);
   border-radius: var(--radius);
@@ -103,7 +96,7 @@ page {
 .contact-support-title,
 .contact-platform-name {
   display: block;
-  font-size: 32rpx;
+  font-size: max(16px, 32rpx);
   font-weight: 700;
   line-height: 1.35;
 }
@@ -115,7 +108,7 @@ page {
   display: block;
   margin-top: 4rpx;
   color: var(--muted);
-  font-size: 25rpx;
+  font-size: max(12px, 25rpx);
 }
 
 .contact-qr-row,
@@ -153,7 +146,7 @@ page {
 .contact-qr-label,
 .contact-wechat-value {
   display: block;
-  font-size: 29rpx;
+  font-size: max(14px, 29rpx);
   font-weight: 650;
 }
 
@@ -168,7 +161,8 @@ page {
   min-height: 44px;
   padding-right: 24rpx;
   padding-left: 24rpx;
-  font-size: 27rpx;
+  border-radius: var(--radius-sm);
+  font-size: max(13px, 27rpx);
   white-space: nowrap;
 }
 
@@ -177,7 +171,7 @@ page {
 }
 
 .contact-platforms {
-  margin-top: 42rpx;
+  margin-top: 30rpx;
   padding: 0 6rpx;
 }
 
@@ -207,6 +201,6 @@ page {
   display: block;
   margin-top: 10rpx;
   color: var(--ink);
-  font-size: 28rpx;
+  font-size: max(14px, 28rpx);
   line-height: 1.65;
 }

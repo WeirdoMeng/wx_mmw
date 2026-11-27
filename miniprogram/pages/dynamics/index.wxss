@@ -35,14 +35,14 @@
 .dynamics-heading {
   position: relative;
   display: flex;
-  min-height: 206rpx;
-  align-items: flex-end;
+  min-height: 155rpx;
+  align-items: center;
   justify-content: space-between;
   gap: 12rpx;
   margin-top: 12rpx;
   overflow: hidden;
-  padding: 30rpx 28rpx;
-  border-radius: 51rpx 51rpx 24rpx 51rpx;
+  padding: 24rpx 28rpx;
+  border-radius: var(--radius);
   isolation: isolate;
   color: #fffdf8;
   background: var(--stage);
@@ -101,7 +101,7 @@
 
 .dynamics-title {
   min-width: 0;
-  font-size: 62rpx;
+  font-size: max(25px, 55rpx);
   font-weight: 750;
   line-height: 1.12;
   letter-spacing: -1rpx;
@@ -120,7 +120,7 @@
   min-height: 44px;
   margin: 0;
   padding: 0 22rpx;
-  border-radius: 999rpx;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   text-align: center;
   white-space: nowrap;
@@ -140,7 +140,11 @@
 .category-switch {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12rpx;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 .category-switch .category-tab {
@@ -154,10 +158,10 @@
   gap: 7rpx;
   margin: 0;
   padding: 8rpx 2rpx;
-  border: 1rpx solid var(--line);
-  border-radius: 999rpx;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-sm) - 4px);
   color: var(--ink);
-  background: var(--surface);
+  background: transparent;
   font-size: 14px;
   font-weight: 610;
   line-height: 1.2;
@@ -173,7 +177,7 @@
 .category-switch .category-tab--selected {
   border-color: transparent;
   background: var(--lime);
-  box-shadow: inset 0 -3rpx 0 rgba(18, 61, 48, .15);
+  box-shadow: none;
   font-weight: 720;
 }
 
@@ -194,7 +198,7 @@
   padding: 23rpx;
   overflow: hidden;
   border: 1rpx solid var(--line);
-  border-radius: 34rpx;
+  border-radius: var(--radius);
   background: var(--surface);
   box-shadow: 0 8rpx 26rpx rgba(25, 72, 54, .06);
   line-height: 1.4;
@@ -347,7 +351,7 @@
   gap: 19rpx;
   padding: 30rpx;
   border: 1rpx solid var(--line);
-  border-radius: 42rpx 42rpx 42rpx 14rpx;
+  border-radius: var(--radius);
   background: radial-gradient(ellipse at 50% 18%, #e8efda, var(--surface) 70%);
 }
 
@@ -397,7 +401,7 @@
   gap: 8rpx;
   padding: 6rpx;
   border: 1rpx solid var(--line);
-  border-radius: 999rpx;
+  border-radius: var(--radius-sm);
   background: var(--surface);
 }
 
@@ -452,36 +456,21 @@
   overflow: hidden;
   margin-top: 23rpx;
   border: 1rpx solid var(--line);
-  border-radius: 39rpx;
+  border-radius: var(--radius);
   box-shadow: 0 8rpx 24rpx rgba(25, 72, 54, .065);
 }
 
 .week-card-heading {
   position: relative;
   display: flex;
-  min-height: 127rpx;
+  min-height: max(56px, 112rpx);
   align-items: center;
   justify-content: space-between;
   gap: 8rpx;
   padding: 20rpx 24rpx;
-  border-bottom: 2rpx dashed rgba(18, 61, 48, .32);
-  background: linear-gradient(107deg, #e8f2cb 5%, var(--lime));
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
 }
-
-.week-card-heading::before,
-.week-card-heading::after {
-  position: absolute;
-  z-index: 1;
-  bottom: -12rpx;
-  width: 24rpx;
-  height: 24rpx;
-  border-radius: 50%;
-  background: var(--canvas);
-  content: "";
-}
-
-.week-card-heading::before { left: -12rpx; }
-.week-card-heading::after { right: -12rpx; }
 
 .week-card-title {
   color: var(--ink);
@@ -499,7 +488,7 @@
 
 .week-empty {
   display: block;
-  padding: 7rpx 18rpx 24rpx;
+  padding: 24px 12px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
@@ -512,7 +501,7 @@
   gap: 8rpx;
   margin: 0 20rpx 20rpx auto;
   padding: 0 18rpx;
-  border-radius: 999rpx;
+  border-radius: var(--radius-sm);
   font-size: 13px;
 }
 
@@ -543,7 +532,7 @@
   max-height: 92dvh;
   overflow: hidden;
   padding-bottom: env(safe-area-inset-bottom);
-  border-radius: 58rpx 58rpx 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   background: var(--surface);
   box-shadow: 0 -11rpx 42rpx rgba(18, 61, 48, .17);
   animation: publish-appear 180ms ease-out;
@@ -555,11 +544,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12rpx;
-  padding: 27rpx 32rpx 23rpx;
+  padding: 18rpx 30rpx;
   border-bottom: 1rpx solid var(--line);
   color: var(--ink);
   background: linear-gradient(100deg, var(--tint), #fcf8e8);
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 720;
 }
 

@@ -10,20 +10,9 @@
   </view>
   <scroll-view class="erase-preview-scroll" scroll-y enable-flex>
     <view class="erase-preview-pages">
-      <view wx:for="{{pages}}" wx:for-item="paper" wx:key="number" class="erase-preview-paper" aria-label="第 {{paper.number}} 页">
-        <block wx:for="{{paper.items}}" wx:for-item="block" wx:key="id">
-          <text wx:if="{{block.labelStyle}}" class="erase-preview-label" style="{{block.labelStyle}}">题目{{block.number}}</text>
-          <view class="erase-preview-region" style="{{block.imageStyle}}">
-            <image class="erase-preview-image" src="{{block.path}}" style="{{block.contentStyle}}" mode="scaleToFill" />
-            <view wx:if="{{block.loading}}" class="erase-preview-recognizing" aria-label="正在识别题目">
-              <text>✦</text><text>✦</text><text>✦</text>
-            </view>
-          </view>
-        </block>
-        <text class="erase-preview-page-number">- {{paper.number}} -</text>
-      </view>
-      <view wx:if="{{!pages.length && loading}}" class="erase-preview-paper">
-        <text class="erase-preview-status">排版中…</text>
+      <pdf-page-preview wx:if="{{pdfDocumentId}}" document-id="{{pdfDocumentId}}" />
+      <view wx:elif="{{loading}}" class="erase-preview-paper">
+        <text class="erase-preview-status" aria-live="polite">{{recognizing ? '正在识别题目…' : '正在生成 PDF…'}}</text>
       </view>
       <view wx:if="{{error}}" class="erase-preview-error" aria-live="polite">
         <text>{{error}}</text>
@@ -32,8 +21,8 @@
     </view>
   </scroll-view>
   <view class="erase-preview-bottom">
-    <button class="erase-preview-export {{canExport ? '' : 'erase-preview-export--waiting'}}" bindtap="exportPdf"
-      disabled="{{exporting || !!error}}">导出 PDF</button>
+    <button class="erase-preview-export" bindtap="exportPdf"
+      disabled="{{exporting || !pdfDocumentId}}">导出 PDF</button>
   </view>
   <view wx:if="{{exporting}}" class="erase-preview-mask">
     <view class="erase-preview-busy"><view class="erase-preview-spinner"></view><text>导出中…</text></view>

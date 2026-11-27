@@ -32,7 +32,7 @@
     <view class="worksheet-camera-actions">
       <button class="worksheet-tool {{capturing || !photos.length ? 'worksheet-control--capturing' : ''}}" bindtap="clearBatch"
         disabled="{{capturing || choosing || closing || !photos.length}}">
-        <image src="./images/camera-clear.png" mode="aspectFit" /><text>返回</text>
+        <image class="worksheet-clear-icon" src="/images/ui/trash.png" mode="aspectFit" aria-hidden="true" /><text>清空照片</text>
       </button>
       <button class="worksheet-shutter" bindtap="takePhoto" aria-label="拍照"
         disabled="{{!cameraReady || capturing || choosing || closing || photos.length >= limit}}">
@@ -48,7 +48,7 @@
             <image src="{{photos[photos.length - 1]}}" mode="aspectFill" />
             <text class="worksheet-limit" aria-live="polite">{{photos.length}}</text>
           </view>
-          <text class="worksheet-submit">去手写</text>
+          <text class="worksheet-submit">开始擦除</text>
         </button>
       </view>
     </view>

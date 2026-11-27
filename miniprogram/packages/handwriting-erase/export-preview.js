@@ -1,8 +1,9 @@
 const { requestHandwritingRecognition } = require('../../utils/api')
 const { canUseTools, getNavigationInsets } = require('../../utils/navigation')
-const { isToolKey } = require('../../utils/tool-registry')
+const { HANDWRITING_ERASE_TOOL_KEY, isToolKey } = require('../../utils/tool-registry')
+const { createPdfPreviewDocument, releasePdfPreviewDocument } = require('../../utils/pdf-preview-document')
 const {
-  selectExportCanvas, prepareExportImage, recognizeExportImage, layoutExportPages, previewExportPages,
+  selectExportCanvas, prepareExportImage, recognizeExportImage, layoutExportPages,
   writeA4Pdf, openA4Pdf, deleteExportFile, deleteExportPdf,
 } = require('./pdf')
 
@@ -27,8 +28,8 @@ function accessError(error) {
 
 Page({
   data: {
-    topInset: 20, navHeight: 48, pages: [], loading: true, error: '', retryable: false,
-    recognizing: false, canExport: false, exporting: false,
+    topInset: 20, navHeight: 48, pdfDocumentId: '', loading: true, error: '', retryable: false,
+    recognizing: false, exporting: false,
   },
 
   onLoad() {
@@ -82,10 +83,15 @@ Page({
       && canUseTools(app.globalData.session))
   },
 
-  clearFiles() {
+  clearImages() {
     for (const path of this._files) deleteExportFile(path)
     this._files.clear()
-    this._paper = []
+  },
+
+  clearFiles() {
+    this.clearImages()
+    releasePdfPreviewDocument(this._previewId)
+    this._previewId = ''
     deleteExportPdf(this._pdf)
     this._pdf = ''
   },
@@ -95,40 +101,34 @@ Page({
     this._scope = null
     this._entries = null
     this.clearFiles()
-    this.setData({ pages: [], loading: false, error: DENIED, retryable: false, recognizing: false, canExport: false })
-  },
-
-  showPages(items) {
-    this._paper = layoutExportPages(items, this._questions)
-    this.setData({ pages: previewExportPages(this._paper) })
+    this.setData({ pdfDocumentId: '', loading: false, error: DENIED, retryable: false, recognizing: false })
   },
 
   async prepare() {
-    if (!this._active || !this._ready || !this._entries || this._preparing || this.data.canExport) return
+    if (!this._active || !this._ready || !this._entries || this._preparing || this._pdf) return
     if (!this.hasScope()) return this.denyAccess()
     this._preparing = true
     this.clearFiles()
-    this.setData({ pages: [], loading: true, error: '', retryable: false, recognizing: this._questions })
+    this.setData({ pdfDocumentId: '', loading: true, error: '', retryable: false, recognizing: this._questions })
     const scope = this._scope
     const current = () => this._active && this.hasScope()
     const items = []
     try {
-      this._canvas = await selectExportCanvas(this)
+      const canvas = await selectExportCanvas(this)
       for (const entry of this._entries || []) {
         if (!current()) return
-        const image = await prepareExportImage(this._canvas, entry, current)
+        const image = await prepareExportImage(canvas, entry, current)
         if (!image) return
         if (!current()) return deleteExportFile(image.path)
         this._files.add(image.path)
-        items.push({ image, number: items.length + 1, loading: this._questions })
-        this.showPages(items)
+        items.push({ image, number: items.length + 1 })
       }
 
       if (this._questions) for (const item of items) {
         if (!current()) return
         let recognition
         try {
-          recognition = await recognizeExportImage(this._canvas, item.image, current,
+          recognition = await recognizeExportImage(canvas, item.image, current,
             path => requestHandwritingRecognition(path, this._categoryId, scope))
         } catch (error) {
           if (accessError(error)) throw error
@@ -143,20 +143,26 @@ Page({
           this._files.delete(item.image.path)
           item.recognition = recognition
         }
-        item.loading = false
-        this.showPages(items)
       }
 
-      if (current()) this.setData({ canExport: true })
+      if (!current()) return
+      this.setData({ recognizing: false })
+      const pdf = await writeA4Pdf(canvas, layoutExportPages(items, this._questions), this._questions, current)
+      if (!pdf) return
+      if (!current()) return deleteExportPdf(pdf)
+      this._pdf = pdf
+      this._previewId = createPdfPreviewDocument('预览', pdf, HANDWRITING_ERASE_TOOL_KEY, this._categoryId)
+      this.setData({ pdfDocumentId: this._previewId })
     } catch (error) {
       if (!this._active) return
       if (!this.hasScope() || accessError(error)) this.denyAccess()
       else {
         this.clearFiles()
-        this.setData({ pages: [], error: PREVIEW_ERROR, retryable: true })
+        this.setData({ pdfDocumentId: '', error: error?.message || PREVIEW_ERROR, retryable: true })
       }
     } finally {
       this._preparing = false
+      this.clearImages()
       if (this._active) {
         if (!this.hasScope()) this.denyAccess()
         else this.setData({ loading: false, recognizing: false })
@@ -174,22 +180,13 @@ Page({
   async exportPdf() {
     if (this.data.exporting || this.data.error) return
     if (!this.hasScope()) return this.denyAccess()
-    if (!this.data.canExport) {
-      wx.showToast({ title: this.data.recognizing ? '题目识别中，请稍候' : '排版中，请稍候', icon: 'none' })
-      return
-    }
+    if (!this._pdf) return
     const current = () => this._active && this.hasScope()
     this.setData({ exporting: true })
     try {
-      if (!this._pdf) {
-        const path = await writeA4Pdf(this._paper, this._questions, current)
-        if (!path) return
-        if (!current()) return deleteExportPdf(path)
-        this._pdf = path
-      }
       await openA4Pdf(this._pdf, current)
     } catch {
-      if (current()) wx.showToast({ title: this._pdf ? 'PDF 已生成，暂时无法打开' : 'PDF 生成失败，请重试', icon: 'none' })
+      if (current()) wx.showToast({ title: 'PDF 已生成，暂时无法打开', icon: 'none' })
     } finally {
       if (this._active) {
         if (!this.hasScope()) this.denyAccess()

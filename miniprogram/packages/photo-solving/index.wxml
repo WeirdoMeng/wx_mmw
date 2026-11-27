@@ -41,7 +41,9 @@
           aria-disabled="{{busy || capturing || choosing}}">{{item.label}}</cover-view>
       </cover-view>
       <cover-view wx:if="{{mode === 'cross' && photos.length}}" class="camera-discard" bindtap="discardCrossParts"
-        aria-role="button" aria-label="返回并清空已拍摄部分" aria-disabled="{{busy || capturing || choosing}}">‹</cover-view>
+        aria-role="button" aria-label="清空已拍摄片段" aria-disabled="{{busy || capturing || choosing}}">
+        <cover-image class="camera-discard-icon" src="/images/ui/trash.png" aria-hidden="true" />
+      </cover-view>
       <cover-view class="camera-instruction {{mode === 'single' ? 'camera-instruction--first' : ''}}">
         {{mode === 'single' ? '平行纸面拍照' : mode === 'multi' ? '确保题目完整' : photos.length >= pageLimit ? '已拍满 ' + pageLimit + ' 个部分，点击去解题' : '拍题目第 ' + (photos.length + 1) + ' 部分'}}
       </cover-view>
@@ -56,7 +58,9 @@
           disabled="{{busy || capturing || choosing}}">{{item.label}}</button>
       </view>
       <button wx:if="{{mode === 'cross' && photos.length}}" class="camera-discard" bindtap="discardCrossParts"
-        disabled="{{busy || capturing || choosing}}" aria-label="返回并清空已拍摄部分">‹</button>
+        disabled="{{busy || capturing || choosing}}" aria-label="清空已拍摄片段">
+        <image class="camera-discard-icon" src="/images/ui/trash.png" mode="aspectFit" aria-hidden="true" />
+      </button>
       <view class="camera-symbol" aria-hidden="true"><view class="camera-lens"></view></view>
       <text>{{cameraIssue || '正在打开相机…'}}</text>
       <button wx:if="{{cameraIssue}}" class="camera-reopen" bindtap="reopenCamera">{{cameraPermission ? '相机设置' : '重新打开'}}</button>
@@ -165,7 +169,7 @@
 
 <view wx:elif="{{phase === 'result'}}"
   class="result result--{{sheetLevel || (mode === 'multi' ? 'mid' : 'high')}} {{sheetDragHeight != null ? 'result--dragging' : ''}}">
-  <button class="result-back" bindtap="retake" hover-class="result-back--pressed" aria-label="返回拍照">返回</button>
+  <button class="result-back" bindtap="retake" hover-class="result-back--pressed">返回拍照</button>
   <view class="result-paper-stage">
     <block wx:if="{{source.path || submitted[selectedIndex] || submitted[0]}}">
       <image class="result-paper-backdrop" src="{{source.path || submitted[selectedIndex] || submitted[0]}}" mode="aspectFill" aria-hidden="true" />

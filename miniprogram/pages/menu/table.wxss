@@ -1,6 +1,4 @@
-.week-table {
-  padding: 13rpx 13rpx 11rpx;
-}
+.week-table { padding: 10rpx 14rpx 14rpx; }
 
 .week-row {
   display: grid;
@@ -22,7 +20,7 @@
 }
 
 .week-row--head .week-cell {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .week-row--head > text:first-child {
@@ -32,7 +30,7 @@
 .week-day,
 .week-cell {
   min-width: 0;
-  padding: 10px 5px;
+  padding: 10px 6px;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -71,4 +69,33 @@
 .week-cell--empty {
   color: var(--muted);
   text-align: center;
+}
+
+.week-cell-label { display: none; }
+.week-cell-value { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 360px) {
+  .week-row { display: block; padding: 8px 9px; }
+  .week-row--head { display: none; }
+  .week-day {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    text-align: left;
+  }
+
+  .week-cell {
+    display: grid;
+    grid-template-columns: 3em minmax(0, 1fr);
+    align-items: start;
+    justify-content: stretch;
+    gap: 8px;
+    padding: 4px 8px;
+    border-left: 0;
+    text-align: left;
+  }
+
+  .week-cell-label { display: block; color: var(--muted); font-weight: 650; }
 }

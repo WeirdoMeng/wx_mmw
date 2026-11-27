@@ -69,32 +69,6 @@ page {
   background: #fff;
 }
 
-.erase-preview-region, .erase-preview-label, .erase-preview-page-number { position: absolute; }
-.erase-preview-region { overflow: hidden; }
-.erase-preview-image { position: absolute; display: block; left: 0; width: 100%; }
-.erase-preview-label { color: #1a1a1a; font-size: 11.5rpx; font-weight: 700; }
-.erase-preview-page-number { bottom: 2.14%; left: 0; right: 0; color: #8a8a8a; font-size: 9.2rpx; text-align: center; }
-.erase-preview-recognizing {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9rpx;
-  border: 1rpx solid rgba(255, 255, 255, .7);
-  border-radius: 5rpx;
-  background: rgba(43, 51, 64, .3);
-  color: #fff;
-  font-size: 17rpx;
-  line-height: 1;
-}
-.erase-preview-recognizing text { animation: erase-preview-star 1.4s ease-in-out infinite; }
-.erase-preview-recognizing text:nth-child(2) { font-size: 28rpx; animation-delay: -.46s; }
-.erase-preview-recognizing text:nth-child(3) { animation-delay: -.92s; }
-@keyframes erase-preview-star {
-  0%, 100% { opacity: .5; transform: scale(.86); }
-  50% { opacity: 1; transform: scale(1); }
-}
 .erase-preview-status, .erase-preview-error { color: #606771; font-size: 26rpx; }
 .erase-preview-error { display: flex; flex-direction: column; align-items: center; gap: 16rpx; text-align: center; }
 
@@ -112,25 +86,26 @@ page {
 .erase-preview-bottom {
   flex: none;
   padding: 24rpx 32rpx max(48rpx, env(safe-area-inset-bottom));
+  border-top: 1px solid #e0e5eb;
   background: #fff;
 }
 
 .erase-preview .erase-preview-export {
   display: flex;
   width: 100%;
-  min-height: 96rpx;
+  min-height: max(46px, 96rpx);
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 0;
-  border-radius: 198rpx;
+  border-radius: 13px;
   background: linear-gradient(290deg, #ffc700 15%, #ffce28 85%);
   color: #040c1c;
   font-size: 28rpx;
-  font-weight: 500;
+  font-weight: 650;
 }
 
-.erase-preview .erase-preview-export[disabled], .erase-preview .erase-preview-export--waiting { opacity: .5; }
+.erase-preview .erase-preview-export[disabled] { opacity: .5; }
 
 .erase-preview-mask { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; }
 .erase-preview-busy {

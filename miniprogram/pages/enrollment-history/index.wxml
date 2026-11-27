@@ -1,0 +1,25 @@
+<view class="history-page">
+  <button class="mmw-button mmw-button--lime history-scan" bindtap="onScan">
+    <image src="/images/ui/scan-qr.png" mode="aspectFit" aria-hidden="true" />
+    扫码登记
+  </button>
+
+  <view wx:if="{{loading || error || !items.length}}" class="mmw-surface history-message">
+    <text aria-live="polite">{{error || (loading ? '正在读取登记记录…' : '暂无登记记录')}}</text>
+    <button wx:if="{{error}}" class="mmw-button mmw-button--white" bindtap="loadRecords">重试</button>
+  </view>
+  <block wx:else>
+    <view wx:for="{{items}}" wx:key="id" class="mmw-surface history-entry">
+      <view class="history-entry-heading">
+        <text class="history-organization">{{item.organizationName}}</text>
+        <text class="history-status history-status--{{item.status}}">{{item.statusText}}</text>
+      </view>
+      <text class="history-applicant">{{item.applicant}}</text>
+      <view wx:if="{{item.date || item.status === 'rejected'}}" class="history-entry-footer">
+        <text wx:if="{{item.date}}" class="history-date">更新于 {{item.date}}</text>
+        <button wx:if="{{item.status === 'rejected'}}" class="mmw-button mmw-button--white history-reapply" bindtap="onScan">重新扫码</button>
+      </view>
+    </view>
+  </block>
+  <view wx:if="{{hasMore}}" id="enrollment-history-pagination" style="height: 1px;" aria-hidden="true" />
+</view>

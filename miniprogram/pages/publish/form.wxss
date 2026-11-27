@@ -26,10 +26,10 @@
 .compose-textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 52px;
+  min-height: 46px;
   padding: 10px 12px;
-  border: 1rpx solid var(--line);
-  border-radius: 26rpx;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
   color: var(--ink);
   background: var(--field);
   font-size: 15px;
@@ -39,8 +39,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6rpx;
-  border-radius: 999rpx;
-  background: var(--tint);
+  background: var(--field);
 }
 .compose-control text {
   min-width: 0;
@@ -59,6 +58,7 @@
 .compose-input:focus,
 .compose-textarea:focus {
   border-color: var(--accent);
+  background: var(--surface);
 }
 .compose-placeholder,
 .compose-photo-count {
@@ -67,7 +67,8 @@
 }
 .compose-field--photos {
   padding: 19rpx;
-  border-radius: 31rpx 31rpx 31rpx 16rpx;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--canvas);
 }
 .compose-photos-heading {
@@ -91,7 +92,7 @@
   max-width: 380px;
   min-height: 48px;
   margin: 5rpx auto 0;
-  border-radius: 999rpx;
+  border-radius: var(--radius-sm);
   text-align: center;
 }
 .compose-submit image {

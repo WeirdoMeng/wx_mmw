@@ -2,39 +2,39 @@
   width: 100%;
   max-width: 620px;
   margin: 0 auto;
-  padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
 }
 
 .tool-heading {
   display: flex;
-  min-height: 88px;
+  min-height: 64px;
   align-items: center;
-  gap: 13px;
-  margin-bottom: 14px;
-  padding: 16px;
-  border: 1px solid #d8e5d2;
-  border-radius: 21px;
-  background: linear-gradient(115deg, #e3efda 10%, #f9f2de);
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--tint);
   color: var(--ink);
-  font-size: 25px;
+  font-size: clamp(20px, 5.5vw, 24px);
   font-weight: 740;
   line-height: 1.28;
 }
 
 .tool-badge {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: 41px;
+  height: 41px;
   flex: none;
   place-items: center;
   border: 1px solid #cfe0c8;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--surface);
 }
 .tool-badge--custom { background: transparent; border-color: transparent; }
 
 .tool-badge image { width: 29px; height: 29px; }
-.tool-badge .tool-uploaded-icon { width: 41px; height: 41px; }
+.tool-badge .tool-uploaded-icon { width: 38px; height: 38px; }
 .tool-heading-name { min-width: 0; overflow-wrap: anywhere; }
 
 .tool-panel, .tool-status {
@@ -73,10 +73,13 @@
 .tool-durations.tool-quality { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .tool-page button.tool-button, .tool-page button.tool-choice, .tool-page button.tool-photo {
+  display: flex;
   width: auto !important;
   min-width: 0 !important;
   max-width: 100% !important;
   min-height: 44px;
+  align-items: center;
+  justify-content: center;
   margin: 0 !important;
   padding: 7px 8px;
   border: 1px solid var(--line);
@@ -87,10 +90,11 @@
   font-weight: 660;
   line-height: 1.3;
   white-space: normal;
+  text-align: center;
 }
 .tool-page button::after { border: 0 !important; }
 .tool-page button.tool-choice { font-size: 12px; }
-.tool-page button.tool-choice--active { border-color: #9fb87d; background: #e6f0cc; }
+.tool-page button.tool-choice--active { border-color: var(--accent); background: var(--tint); }
 .tool-page button.tool-button--primary { border-color: var(--accent); background: var(--accent); color: #fff; }
 .tool-page button.tool-full, .tool-durations button.tool-choice, .tool-actions button.tool-button { width: 100% !important; }
 .tool-page button[disabled] { opacity: .62; }
@@ -113,7 +117,8 @@
 }
 .tool-control text { overflow-wrap: anywhere; }
 .tool-control image { width: 15px; height: 15px; flex: none; }
-.tool-input { display: block; height: 46px; padding-block: 0; }
+.tool-input { display: block; height: 46px; padding-block: 0; font-size: 16px; }
+.tool-control:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .tool-result {
   display: flex;
@@ -131,7 +136,7 @@
 .tool-result-value { max-width: 100%; color: var(--ink); font-size: 35px; font-weight: 740; line-height: 1.18; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tool-result-unit { color: var(--muted); font-size: 15px; }
 
-.tool-page button.tool-photo { display: flex; width: 100% !important; min-height: 90px; align-items: center; gap: 11px; padding: 7px; text-align: left; }
+.tool-page button.tool-photo { width: 100% !important; min-height: 90px; justify-content: flex-start; gap: 11px; padding: 7px; text-align: left; }
 .tool-photo image { width: 72px; height: 72px; flex: none; border-radius: 9px; }
 .tool-photo text { overflow-wrap: anywhere; }
 .tool-error { color: var(--danger); font-size: 13px; }
@@ -139,6 +144,6 @@
 @media (max-width: 350px) {
   .tool-page { padding-inline: 12px; }
   .tool-panel { padding: 12px; }
-  .tool-control { padding-inline: 7px; font-size: 13px; }
+  .tool-control { padding-inline: 7px; }
   .tool-page button.tool-choice { padding-inline: 3px; }
 }

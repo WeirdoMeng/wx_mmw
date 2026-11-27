@@ -2,6 +2,8 @@ const {request} = require('../../utils/api')
 const {fillShortList} = require('../../utils/list-pagination')
 const {getNavigationInsets} = require('../../utils/navigation')
 const {parseDate, dateLabel} = require('../../components/mmw-calendar/date')
+const {MAX_PHOTOS, choosePhotos} = require('../../utils/photo-picker')
+const {prepareImages, appendPhotos} = require('../../utils/photo-draft')
 
 const NO_ACCESS = '当前账号没有这条作业记录的查看权限。'
 const OTHER_ORGANIZATION = '当前机构已变更，请重新打开此记录。'
@@ -44,6 +46,11 @@ Page({
     loadingMore: false,
     moreError: '',
     feedback: null,
+    editing: null,
+    picking: false,
+    saving: false,
+    editError: '',
+    editConflict: false,
   },
 
   onLoad(options = {}) {
@@ -67,6 +74,7 @@ Page({
   },
 
   onShow() {
+    if (this.data.editing || this.data.saving) return
     return this.loadDetail()
   },
 
@@ -88,6 +96,7 @@ Page({
     this.setData({
       loading: true, needsBinding: false, error: '', retryable: false, previewing: false,
       studentName: '', assignments: [], hasMore: false, loadingMore: false, moreError: '', feedback: null,
+      editing: null, editError: '', editConflict: false,
     })
     try {
       const app = getApp()
@@ -144,7 +153,8 @@ Page({
 
   canAutoLoadAssignments() {
     const {kind, loading, loadingMore, previewing, hasMore, error, moreError} = this.data
-    return kind === 'work' && !this._disposed && this._studentId && hasMore && !loading && !loadingMore && !previewing && !error && !moreError
+    return kind === 'work' && !this._disposed && this._studentId && hasMore && !loading && !loadingMore && !previewing
+      && !error && !moreError && !this.data.editing && !this.data.saving
   },
 
   fillAssignments(sequence) {
@@ -189,6 +199,130 @@ Page({
       }
     } finally {
       if (current()) this.setData({loadingMore: false}, () => this.fillAssignments(sequence))
+    }
+  },
+
+  canChangeAssignment() {
+    const session = getApp().globalData.session
+    return !this._disposed && this._studentId && this.data.kind === 'work' && this.data.role === 'parent'
+      && session?.role === 'parent' && session.organization?.id === this._organizationId
+  },
+
+  openAssignmentEditor(event) {
+    if (!this.canChangeAssignment() || this.data.loading || this.data.saving || this.data.editing) return
+    const assignment = this.data.assignments.find(item => item.id === event.currentTarget.dataset.id && item.canEdit)
+    if (!assignment) return
+    const {id, note, images, revision} = assignment
+    this.setData({editing: {
+      id, note: note || '', date: this._scope.date, revision,
+      photos: images.map(photo => ({...photo, key: 'asset:' + photo.id})),
+    }, editError: '', editConflict: false})
+  },
+
+  cancelAssignmentEditor() {
+    if (this.data.saving || this.data.picking) return
+    if (this.data.editConflict) return this.loadDetail()
+    this.setData({editing: null, editError: ''}, () => this.fillAssignments(this._sequence))
+  },
+
+  onAssignmentNote(event) {
+    this.setData({'editing.note': event.detail.value || '', editError: ''})
+  },
+
+  onAssignmentDate(event) {
+    this.setData({'editing.date': event.detail.value, editError: ''})
+  },
+
+  async addAssignmentPhotos() {
+    const {editing, picking, saving} = this.data
+    if (!editing || picking || saving || !this.canChangeAssignment()) return
+    this.setData({picking: true, editError: ''})
+    try {
+      const paths = await choosePhotos(MAX_PHOTOS - editing.photos.length)
+      if (this.canChangeAssignment() && this.data.editing?.id === editing.id) {
+        const selected = paths.map(localPath => ({localPath, key: 'local:' + localPath}))
+        this.setData({'editing.photos': appendPhotos(editing.photos, selected)})
+      }
+    } catch (error) {
+      if (!this._disposed) this.setData({editError: error.message || '无法获取照片，请重试'})
+    } finally {
+      if (!this._disposed) this.setData({picking: false})
+    }
+  },
+
+  removeAssignmentPhoto(event) {
+    const {index, key} = event.detail
+    const {editing, picking, saving} = this.data
+    if (!editing || picking || saving || editing.photos[index]?.key !== key) return
+    this.setData({'editing.photos': editing.photos.filter((_, position) => position !== index), editError: ''})
+  },
+
+  previewAssignmentDraft(event) {
+    const photos = this.data.editing?.photos || []
+    const selected = photos[event.detail.index]
+    const current = selected?.localPath || selected?.url
+    if (current) wx.previewImage({current, urls: photos.map(photo => photo.localPath || photo.url).filter(Boolean)})
+  },
+
+  async saveAssignmentEdit() {
+    const {editing, saving, picking} = this.data
+    if (!editing || saving || picking || this.data.editConflict || !this.canChangeAssignment()) return
+    const isCurrent = () => this.canChangeAssignment() && this.data.editing?.id === editing.id
+    const note = editing.note.trim()
+    if (!note && !editing.photos.length) {
+      this.setData({editError: '请填写作业说明或添加照片。'})
+      return
+    }
+    this.setData({saving: true, editError: ''})
+    try {
+      const photos = await prepareImages(editing.photos, isCurrent, uploaded => {
+        if (isCurrent()) this.setData({'editing.photos': uploaded})
+      })
+      if (!photos || !isCurrent()) return
+      const result = await request('updateAssignment', {
+        studentId: this._studentId, assignmentId: editing.id, revision: editing.revision,
+        date: editing.date, note, assetIds: photos.map(photo => photo.id),
+      })
+      if (!isCurrent()) return
+      this._scope.date = result.date
+      this.setData({editing: null, dateLabel: dateLabel(result.date)})
+      wx.showToast({title: '作业已更新', icon: 'success'})
+      await this.loadDetail()
+    } catch (error) {
+      if (!this._disposed) {
+        const editConflict = error.code === 'CONFLICT' || error.code === 'NOT_FOUND'
+        this.setData({editConflict, editError: editConflict
+          ? '这条作业已更新或撤回，请刷新后查看。' : error.message || '保存失败，请重试。'})
+      }
+    } finally {
+      if (!this._disposed) this.setData({saving: false})
+    }
+  },
+
+  async withdrawAssignment(event) {
+    if (!this.canChangeAssignment() || this.data.saving || this.data.editing) return
+    const assignment = this.data.assignments.find(item => item.id === event.currentTarget.dataset.id && item.canEdit)
+    if (!assignment) return
+    this.setData({saving: true})
+    try {
+      const confirmed = await new Promise(resolve => wx.showModal({
+        title: '撤回作业', content: '撤回后，这次提交的说明和照片将从作业记录中移除。',
+        confirmText: '撤回', success: ({confirm}) => resolve(confirm), fail: () => resolve(false),
+      }))
+      if (!confirmed || !this.canChangeAssignment()) return
+      await request('withdrawAssignment', {
+        studentId: this._studentId, assignmentId: assignment.id, revision: assignment.revision,
+      })
+      if (!this.canChangeAssignment()) return
+      wx.showToast({title: '作业已撤回', icon: 'success'})
+      await this.loadDetail()
+    } catch (error) {
+      if (!this._disposed) {
+        wx.showToast({title: error.message || '撤回失败，请重试。', icon: 'none'})
+        if (error.code === 'CONFLICT') await this.loadDetail()
+      }
+    } finally {
+      if (!this._disposed) this.setData({saving: false})
     }
   },
 

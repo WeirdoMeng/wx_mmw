@@ -6,7 +6,9 @@ const PAPER_TOP = 40
 const PAPER_HEIGHT = 750
 const QUESTION_LABEL_HEIGHT = 17
 const ANSWER_SPACE = 90
-const MAX_IMAGE_SIDE = 2105
+const MAX_IMAGE_SIDE = 2048
+const MAX_PDF_BYTES = 10 * 1024 * 1024
+const PDF_IMAGE_BUDGET = MAX_PDF_BYTES - 256 * 1024
 const RECOGNITION_IMAGE_SIDE = 1800
 // Leave room for the image header when the backend encodes the JPEG as Base64.
 const MAX_RECOGNITION_JPEG_BYTES = Math.floor((2_000_000 - 64) / 4) * 3
@@ -18,8 +20,8 @@ const RECOGNITION_FONT = RECOGNITION_FONT_SIZE + 'px sans-serif'
 const RECOGNITION_ROW_HEIGHT = 16 * RECOGNITION_SCALE
 const FORMULA_MAX_HEIGHT = 108
 const FORMULA_PNG_HEADER = 'data:image/png;base64,'
-const HEX = Array.from({ length: 256 }, (_, value) => value.toString(16).padStart(2, '0'))
 const EXPORT_ERROR = '无法生成 PDF，请重试。'
+const PDF_SIZE_ERROR = 'PDF 文件太大，请分批导出试卷或题目。'
 
 function selectExportCanvas(page) {
   return new Promise((resolve, reject) => {
@@ -73,10 +75,10 @@ function deleteExportPdf(filePath) {
   if (filePath) wx.getFileSystemManager().rmdir({ dirPath: filePath.slice(0, filePath.lastIndexOf('/')), recursive: true, fail() {} })
 }
 
-async function saveCanvasImage(canvas, isCurrent) {
+async function saveCanvasImage(canvas, isCurrent, quality = 0.86) {
   const { width, height } = canvas
   const { tempFilePath } = await new Promise((resolve, reject) => wx.canvasToTempFilePath({
-    canvas, width, height, destWidth: width, destHeight: height, fileType: 'jpg', quality: 0.86,
+    canvas, width, height, destWidth: width, destHeight: height, fileType: 'jpg', quality,
     success: resolve, fail: reject,
   }))
   if (isCurrent()) return { path: tempFilePath, width, height }
@@ -89,6 +91,29 @@ async function readJpeg(image) {
   const jpeg = new Uint8Array(data)
   if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error(EXPORT_ERROR)
   return { ...image, jpeg }
+}
+
+async function readBoundedJpeg(canvas, image, size, limit, isCurrent) {
+  if (size <= limit) return readJpeg(image)
+  const source = await loadImage(canvas, image.path)
+  // Only resample an image when the original document would exceed the upload limit.
+  let scale = Math.min(1, Math.sqrt(limit / size))
+  for (const quality of [0.82, 0.72, 0.64]) {
+    if (!isCurrent()) return null
+    canvas.width = Math.max(1, Math.round(source.width * scale))
+    canvas.height = Math.max(1, Math.round(source.height * scale))
+    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height)
+    const compact = await saveCanvasImage(canvas, isCurrent, quality)
+    if (!compact) return null
+    try {
+      const compressed = await readJpeg(compact)
+      if (compressed.jpeg.length <= limit) return compressed
+      scale *= Math.min(0.9, Math.sqrt(limit / compressed.jpeg.length))
+    } finally {
+      deleteExportFile(compact.path)
+    }
+  }
+  throw new Error(PDF_SIZE_ERROR)
 }
 
 async function prepareExportImage(canvas, { path, box }, isCurrent) {
@@ -236,18 +261,9 @@ function fitImage(image, maxHeight) {
   return { width: image.width * scale, height: image.height * scale }
 }
 
-function imageDrawing({ jpeg, width, height }, size, left, bottom) {
-  const hexLines = []
-  for (let offset = 0; offset < jpeg.length; offset += 48) {
-    let line = ''
-    for (let position = offset; position < Math.min(offset + 48, jpeg.length); position += 1) {
-      line += HEX[jpeg[position]]
-    }
-    hexLines.push(line)
-  }
+function imageDrawing({ name }, size, left, bottom) {
   return `q ${size.width.toFixed(3)} 0 0 ${size.height.toFixed(3)} ${left.toFixed(3)} ${bottom.toFixed(3)} cm\n` +
-    `BI /W ${width} /H ${height} /BPC 8 /CS /RGB /F [/AHx /DCT] ID\n` +
-    hexLines.join('\n') + '>\nEI\nQ\n'
+    `/${name} Do\nQ\n`
 }
 
 function pageNumber(index) {
@@ -266,7 +282,7 @@ function layoutExportPages(items, questions) {
     sheet = []
     occupiedHeight = 0
   }
-  for (const { image, number, loading, recognition } of items) {
+  for (const { image, number, recognition } of items) {
     if (!questions) {
       const { width, height } = fitImage(image, PAPER_HEIGHT)
       pages.push([{ image, number, x: PAPER_LEFT + (PAPER_WIDTH - width) / 2,
@@ -283,7 +299,7 @@ function layoutExportPages(items, questions) {
     let labelTop = PAPER_TOP + occupiedHeight
     occupiedHeight += QUESTION_LABEL_HEIGHT
     function place(image, height, offset, fullHeight) {
-      sheet.push({ image, number, loading, labelTop, x: PAPER_LEFT, y: PAPER_TOP + occupiedHeight,
+      sheet.push({ image, number, labelTop, x: PAPER_LEFT, y: PAPER_TOP + occupiedHeight,
         width: PAPER_WIDTH, height, offset, fullHeight })
       occupiedHeight += height
       labelTop = undefined
@@ -320,15 +336,6 @@ function layoutExportPages(items, questions) {
   return pages
 }
 
-function previewExportPages(pages) {
-  return pages.map((items, index) => ({ number: index + 1, items: items.map((item, itemIndex) => ({
-    id: `${item.number}-${itemIndex}`, number: item.number, path: item.image.path, loading: item.loading || false,
-    labelStyle: item.labelTop === undefined ? '' : `left:${100 * item.x / A4_WIDTH}%;top:${100 * item.labelTop / A4_HEIGHT}%`,
-    imageStyle: `left:${100 * item.x / A4_WIDTH}%;top:${100 * item.y / A4_HEIGHT}%;width:${100 * item.width / A4_WIDTH}%;height:${100 * item.height / A4_HEIGHT}%`,
-    contentStyle: `top:${-100 * item.offset / item.height}%;height:${100 * item.fullHeight / item.height}%`,
-  })) }))
-}
-
 function exportFileName(title, now) {
   const padded = value => String(value).padStart(2, '0')
   const date = [now.getFullYear(), padded(now.getMonth() + 1), padded(now.getDate())].join('-')
@@ -336,21 +343,38 @@ function exportFileName(title, now) {
   return title + '_' + date + '_' + time + '.pdf'
 }
 
-async function writeA4Pdf(pages, questions, isCurrent) {
+async function writeA4Pdf(canvas, pages, questions, isCurrent) {
   if (!pages.length || !isCurrent()) return ''
+  const sources = new Map(pages.flatMap(items => items.map(({ image }) => [image.path, image])))
+  const sizes = new Map()
+  let totalSize = 0
+  for (const path of sources.keys()) {
+    if (!isCurrent()) return ''
+    const { stats } = await fileOperation('stat', { path })
+    sizes.set(path, stats.size)
+    totalSize += stats.size
+  }
+  const limit = totalSize > PDF_IMAGE_BUDGET ? Math.floor(PDF_IMAGE_BUDGET / sources.size) : MAX_PDF_BYTES
+  const images = new Map()
+  for (const [path, image] of sources) {
+    if (!isCurrent()) return ''
+    const source = await readBoundedJpeg(canvas, image, sizes.get(path), limit, isCurrent)
+    if (!source) return ''
+    images.set(path, { ...source, name: 'Im' + (images.size + 1) })
+  }
+  if (!isCurrent()) return ''
   const drawings = []
   for (const items of pages) {
     let drawing = ''
     for (const item of items) {
       if (!isCurrent()) return ''
       const { image, number, x, y, width, height, offset, fullHeight, labelTop } = item
-      const jpeg = await readJpeg(image)
       if (labelTop !== undefined) {
         const baseline = A4_HEIGHT - labelTop - 10
         drawing += 'q 0.10 g\n' + chineseAt('题目', x, baseline, 10) + latinAt(number, x + 20, baseline, 10) + 'Q\n'
       }
       const bottom = A4_HEIGHT - y - height
-      const placement = imageDrawing(jpeg, { width, height: fullHeight }, x, A4_HEIGHT - y + offset - fullHeight)
+      const placement = imageDrawing(images.get(image.path), { width, height: fullHeight }, x, A4_HEIGHT - y + offset - fullHeight)
       drawing += fullHeight > height
         ? `q ${x} ${bottom.toFixed(3)} ${width} ${height.toFixed(3)} re W n\n${placement}Q\n`
         : placement
@@ -359,7 +383,8 @@ async function writeA4Pdf(pages, questions, isCurrent) {
   }
   if (!isCurrent()) return ''
   const title = questions ? '选题练习' : '去手写试卷'
-  const bytes = createA4Pdf(drawings, title)
+  const bytes = createA4Pdf(drawings, title, [], [...images.values()])
+  if (bytes.length > MAX_PDF_BYTES) throw new Error(PDF_SIZE_ERROR)
   const now = new Date()
   const dirPath = wx.env.USER_DATA_PATH + '/erase-export-' + now.getTime() + '-' + Math.random().toString(36).slice(2)
   const path = dirPath + '/' + exportFileName(title, now)
@@ -395,6 +420,6 @@ async function openA4Pdf(path, isCurrent) {
 }
 
 module.exports = {
-  selectExportCanvas, prepareExportImage, recognizeExportImage, layoutExportPages, previewExportPages,
+  selectExportCanvas, prepareExportImage, recognizeExportImage, layoutExportPages,
   writeA4Pdf, openA4Pdf, deleteExportFile, deleteExportPdf,
 }

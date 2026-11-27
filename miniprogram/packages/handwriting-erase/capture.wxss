@@ -135,6 +135,7 @@ page {
 
 .worksheet-tool image { width: 48rpx; height: 48rpx; }
 .worksheet-tool .worksheet-album { width: 56rpx; height: 56rpx; }
+.worksheet-tool .worksheet-clear-icon { filter: brightness(0) invert(1); }
 .worksheet-flash text { color: #fff; }
 
 .worksheet-shell button.worksheet-shutter {
@@ -197,13 +198,14 @@ page {
 }
 
 .worksheet-submit {
-  width: 72rpx;
+  padding: 0 8rpx;
   border-radius: 8rpx;
   background: #3799ff;
   color: #fff;
   font-size: 20rpx;
   line-height: 34rpx;
   text-align: center;
+  white-space: nowrap;
 }
 
 .worksheet-shell .worksheet-secondary {

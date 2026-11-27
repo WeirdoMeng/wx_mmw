@@ -112,14 +112,11 @@ button[disabled] { color: inherit; background: transparent; }
   height: 72rpx !important;
   padding: 0;
   border-radius: 24rpx;
-  color: #fff;
-  background-color: rgba(0, 0, 0, .48);
-  font-size: 52rpx;
-  line-height: 68rpx;
-  text-align: center;
+  background-color: rgba(255, 255, 255, .92);
 }
 
 .camera-discard { left: 22rpx; }
+.camera-discard-icon { position: absolute; top: 18rpx; left: 20rpx; width: 36rpx; height: 36rpx; }
 
 .viewfinder {
   position: relative;
@@ -692,7 +689,7 @@ button[disabled] { color: inherit; background: transparent; }
 .result button.result-sheet-handle {
   display: flex;
   width: 100% !important;
-  min-height: 46rpx;
+  min-height: max(36px, 56rpx);
   flex: none;
   align-items: center;
   justify-content: center;
@@ -700,7 +697,7 @@ button[disabled] { color: inherit; background: transparent; }
   touch-action: none;
 }
 
-.result-sheet-handle-mark { position: relative; width: 62rpx; height: 7rpx; border-radius: 7rpx; background: #d5d9e0; }
+.result-sheet-handle-mark { position: relative; width: 62rpx; height: 7rpx; border-radius: 7rpx; background: #828b9a; }
 .result--low:not(.result--dragging) .result-sheet-handle-mark { background: transparent; }
 .result--low:not(.result--dragging) .result-sheet-handle-mark::before,
 .result--low:not(.result--dragging) .result-sheet-handle-mark::after {
@@ -709,25 +706,25 @@ button[disabled] { color: inherit; background: transparent; }
   width: 33rpx;
   height: 6rpx;
   border-radius: 5rpx;
-  background: #c1c7d0;
+  background: #828b9a;
   content: '';
 }
 .result--low:not(.result--dragging) .result-sheet-handle-mark::before { left: 0; transform: rotate(-8deg); }
 .result--low:not(.result--dragging) .result-sheet-handle-mark::after { right: 0; transform: rotate(8deg); }
 
 .result-question-strip { flex: none; width: 100%; white-space: nowrap; }
-.result-question-list { display: inline-flex; align-items: center; gap: 14rpx; padding: 4rpx 28rpx 12rpx; }
+.result-question-list { display: inline-flex; align-items: center; gap: 8px; padding: 4rpx 28rpx 12rpx; }
 .result button.result-question-chip {
   display: flex;
-  min-width: 76rpx !important;
-  min-height: 72rpx;
+  min-width: 44px !important;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   padding: 0 12rpx;
   border-radius: 18rpx;
   color: #5d687b;
   background: #f2f3f6;
-  font-size: 29rpx;
+  font-size: max(14px, 29rpx);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1;

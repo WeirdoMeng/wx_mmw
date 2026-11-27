@@ -277,13 +277,13 @@
           </button>
           <view class="fin-quick-grid">
             <view class="fin-quick-cell">
-              <button class="fin-quick" bindtap="onStudentLookup"><image src="/images/ui/people.png" mode="aspectFit" aria-hidden="true" /><text>缴费记录</text></button>
+              <button class="fin-quick" bindtap="onStudentLookup"><image src="/images/ui/payment-records.png" mode="aspectFit" aria-hidden="true" /><text>缴费记录</text></button>
             </view>
             <view class="fin-quick-cell">
-              <button class="fin-quick" data-kind="stage" bindtap="exportWorkbook" disabled="{{exporting}}" aria-busy="{{exporting}}"><image src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" /><text>{{exporting ? '正在导出' : '导出 Excel'}}</text></button>
+              <button class="fin-quick" data-kind="stage" bindtap="exportWorkbook" disabled="{{exporting}}" aria-busy="{{exporting}}"><image src="/images/ui/download.png" mode="aspectFit" aria-hidden="true" /><text>{{exporting ? '正在导出' : '导出 Excel'}}</text></button>
             </view>
             <view class="fin-quick-cell">
-              <button class="fin-quick" bindtap="toggleStageSettings" aria-expanded="{{stageSettings}}" disabled="{{saving}}"><image src="/images/ui/edit.png" mode="aspectFit" aria-hidden="true" /><text>{{stageSettings ? '收起设置' : '阶段设置'}}</text></button>
+              <button class="fin-quick" bindtap="toggleStageSettings" aria-expanded="{{stageSettings}}" disabled="{{saving}}"><image src="/images/ui/settings-sliders.png" mode="aspectFit" aria-hidden="true" /><text>{{stageSettings ? '收起设置' : '阶段设置'}}</text></button>
             </view>
           </view>
           <view wx:if="{{stageSettings}}" class="fin-stage-form">
@@ -348,6 +348,7 @@
   </block>
 </view>
 
+<mmw-popup-back open="{{authorized && !!panel}}" bind:dismiss="closePanel">
 <view wx:if="{{authorized && panel}}" class="fin-mask">
   <view class="fin-backdrop" catchtap="closePanel" catchtouchmove="stopTouch"></view>
   <view class="fin-sheet fin-sheet--{{panel}} {{panel === 'event' && eventDraft.type === 'reversal' ? 'fin-sheet--reversal' : ''}}"
@@ -360,8 +361,8 @@
         <text wx:elif="{{panel === 'batch'}}" class="fin-sheet-context">{{currentStage.name}} · 已选 {{batchItems.length}} 人</text>
       </view>
       <view class="fin-sheet-close-slot">
-        <button class="fin-sheet-close" bindtap="closePanel" aria-label="关闭或返回上一级" disabled="{{saving || picking}}">
-          <view class="fin-sheet-button-inner"><image src="/images/ui/close.png" mode="aspectFit" aria-hidden="true" /></view>
+        <button class="fin-sheet-close" bindtap="closePanel" aria-label="{{panelHasParent ? '返回上一级' : '关闭'}}" disabled="{{saving || picking}}">
+          <view class="fin-sheet-button-inner"><image src="{{panelHasParent ? '/images/ui/back.png' : '/images/ui/close.png'}}" mode="aspectFit" aria-hidden="true" /></view>
         </button>
       </view>
     </view>
@@ -617,3 +618,4 @@
     </view>
   </view>
 </view>
+</mmw-popup-back>

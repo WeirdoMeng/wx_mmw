@@ -1,5 +1,5 @@
 .story-player-shell {
-  padding: 24rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
+  padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
 }
 
 .story-player-state {
@@ -18,6 +18,10 @@
 }
 
 .story-player-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   min-height: 44px;
   border: 1px solid var(--control-border);
   border-radius: 12px;

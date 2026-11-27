@@ -99,8 +99,13 @@ Component({
         return
       }
       this.cancelCopy()
+      if (this._audio && request?.isCurrent()) {
+        this.setData({ 'player.status': 'paused', 'player.message': '' })
+        this._audio.pause()
+        return
+      }
       this.cancelPlayback()
-      if (['playing', 'buffering', 'loading', 'adReady'].includes(this.data.player?.status)) {
+      if (['playing', 'buffering', 'loading'].includes(this.data.player?.status)) {
         this.setData({ 'player.status': 'paused', 'player.message': '' })
       }
     },
@@ -120,7 +125,7 @@ Component({
       this._listRequest = request
       const first = page === 1 || this.data.page === 0
       if (first && keyword !== this.data.keyword) {
-        if (this._playerRequest?.automatic && ['loading', 'adReady'].includes(this.data.player?.status)) {
+        if (this._playerRequest?.automatic && this.data.player?.status === 'loading') {
           this.closePlayer()
         } else if (this._nextStory) {
           this._nextStory = null
@@ -247,7 +252,7 @@ Component({
     async copyTranscript() {
       const { player, playerOnly, toolKey } = this.data
       if (!playerOnly || toolKey !== 'idiom-stories' || !player?.transcript || this._copyRequest ||
-          !this.isAvailable() || ['loading', 'adReady'].includes(player.status)) return
+          !this.isAvailable() || player.status === 'loading') return
       if (this._audio && ['playing', 'buffering'].includes(player.status)) this.togglePlayer()
       this._nextStory = null
       const request = {}
@@ -292,7 +297,6 @@ Component({
       const request = this._playerRequest
       this._playerRequest = null
       this._nextStory = null
-      request?.confirmAd?.(false)
       request?.ad?.cancel()
       request?.resumeOnShow?.(false)
       this.releaseAudio()
@@ -304,15 +308,22 @@ Component({
       if (this._active) this.setData({ player: null })
     },
 
-    async startStory(entry, resumeAt = 0, automatic = false) {
+    async startStory(entry, resumeAt = 0, { automatic = false, retry = false } = {}) {
       if (!this.isAvailable()) return
       const { categoryId, toolKey } = this.data
       const page = currentPage()
-      const role = getApp().globalData.session?.role
+      const app = getApp()
+      const role = app.globalData.session?.role
+      const auth = app.getRequestAuth()
+      const token = auth.token
+      const previous = this._playerRequest
+      const samePlayback = retry && previous?.id === entry.id && previous.isCurrent()
       this.cancelPlayback()
-      const request = { automatic, isCurrent: () => this._playerRequest === request && this.isAvailable(false)
+      const request = { id: entry.id, automatic, adRequired: samePlayback && previous.adRequired,
+        adCleared: samePlayback && previous.adCleared,
+        isCurrent: () => this._playerRequest === request && this.isAvailable(false)
         && this.data.categoryId === categoryId && this.data.toolKey === toolKey
-        && getApp().globalData.session?.role === role && currentPage() === page }
+        && app.globalData.session?.role === role && app.getRequestAuth() === auth && auth.token === token && currentPage() === page }
       this._playerRequest = request
       const canStart = () => this._visible && request.isCurrent()
       const { id, title, coverId, coverUrl } = entry
@@ -329,28 +340,24 @@ Component({
           'player.transcript': toolKey === 'idiom-stories' ? story.transcript || '' : '',
           ...(story.coverId !== coverId || !coverUrl ? { 'player.coverId': story.coverId, 'player.coverUrl': story.coverUrl } : {}),
         })
-        const playAd = await shouldPlayToolAd(story, role)
+        const playAd = !request.adCleared && await shouldPlayToolAd(
+          request.adRequired && story.adProbability > 0 ? { ...story, adProbability: 100 } : story, role,
+        )
         if (!canStart()) return
         if (playAd) {
+          request.adRequired = true
           this.setData({ 'player.message': '正在加载激励视频…' })
           let completed = false
           let failure = null
           try {
-            const waitForDisplay = automatic ? () => new Promise(resolve => {
-              if (!canStart()) return resolve(false)
-              request.confirmAd = resolve
-              this.setData({ 'player.status': 'adReady', 'player.message': '激励视频已就绪' })
-            }) : undefined
-            request.ad = startToolAd(canStart, { waitForDisplay })
+            request.ad = startToolAd(canStart)
             const outcome = await request.ad.done
             completed = outcome === true || outcome === MEMBER_AD_EXEMPT
             if (!completed) failure = request.ad.getFailure()
           } catch (error) {
             failure = { code: error?.errCode ?? error?.code }
           } finally {
-            request.confirmAd?.(false)
             request.ad = null
-            request.confirmAd = null
           }
           if (!request.isCurrent()) {
             if (this._playerRequest === request) this.closePlayer()
@@ -360,7 +367,13 @@ Component({
             await new Promise(resolve => { request.resumeOnShow = resolve })
           }
           if (!canStart()) return
-          if (!completed) throw new Error(adFailureMessage(failure))
+          if (!completed) {
+            const message = automatic && failure?.stage === 'show' && failure.code !== 'AD_NOT_COMPLETED'
+              ? '未能自动打开激励视频，点按重试播放。' : adFailureMessage(failure)
+            throw new Error(message)
+          }
+          request.adRequired = false
+          request.adCleared = true
           this.setData({ 'player.status': 'loading', 'player.message': BUSY_MESSAGE })
         }
         const source = await storyAudioSource(story.audioUrl)
@@ -428,23 +441,16 @@ Component({
     togglePlayer() {
       const player = this.data.player
       if (!player || this.data.copying || !this.isAvailable()) return
-      if (player.status === 'adReady') {
-        const request = this._playerRequest
-        if (!request?.confirmAd || !request.isCurrent()) return
-        const confirm = request.confirmAd
-        request.confirmAd = null
-        request.automatic = false
-        this.setData({ 'player.status': 'loading', 'player.message': '正在打开激励视频…' })
-        confirm(true)
-        return
-      }
       if (this._audio && (player.status === 'playing' || player.status === 'buffering')) {
         this.setData({ 'player.status': 'paused', 'player.message': '' })
         this._audio.pause()
+      } else if (this._audio && player.status === 'paused' && this._playerRequest?.isCurrent()) {
+        this.setData({ 'player.status': 'buffering', 'player.message': '正在缓冲…' })
+        this._audio.play()
       } else if (player.status !== 'loading') {
         const currentTime = this._audio?.currentTime
         const position = Number.isFinite(currentTime) ? currentTime : player.elapsed
-        void this.startStory(player, player.status === 'finished' ? 0 : position)
+        void this.startStory(player, player.status === 'finished' ? 0 : position, { retry: player.status !== 'finished' })
       }
     },
 
@@ -458,7 +464,7 @@ Component({
       }
       const index = stories.findIndex(story => story.id === queued.id)
       if (index >= 0 && stories[index + 1]) {
-        void this.startStory(stories[index + 1], 0, true)
+        void this.startStory(stories[index + 1], 0, { automatic: true })
       } else if (index >= 0 && hasMore) {
         this.setData({ 'player.message': loadError ? '下一篇加载失败，请重试。' : '正在加载下一篇…' })
         this.loadMore()

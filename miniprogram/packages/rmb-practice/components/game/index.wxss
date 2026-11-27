@@ -345,9 +345,13 @@
 }
 
 .rmb-control-label { color: #f6e3bb; font-size: 13px; font-weight: 780; }
-.rmb-money-tools { display: flex; flex-wrap: wrap; gap: 5px; }
+.rmb-money-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .rmb .rmb-mini-button {
-  min-height: 31px;
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
   padding: 4px 8px;
   border: 1px solid #9e713b;
   border-radius: 6px;
@@ -355,6 +359,7 @@
   color: #664221;
   font-size: 13px;
   font-weight: 750;
+  line-height: 1.25;
 }
 
 .rmb .rmb-mini-button[disabled] {
@@ -475,7 +480,7 @@
   padding: 7px 9px;
   border: 2px solid #942f29;
   border-radius: 10px;
-  background: linear-gradient(180deg, #d65d42, #ae3e31);
+  background: linear-gradient(180deg, #b74734, #ae3e31);
   color: #fff8d7;
   box-shadow: inset 0 2px 0 #f18c5d, 0 3px 0 #762b28;
   font-size: 17px;

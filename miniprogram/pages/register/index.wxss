@@ -1,7 +1,7 @@
 @import "../index/auth.wxss";
 
 .register-page .auth-cover {
-  min-height: 208rpx;
+  min-height: max(86px, 186rpx);
   gap: 13rpx;
   color: var(--ink);
   background: linear-gradient(128deg, #eef4d8 0%, #d9e9c8 56%, #e6eed6 100%);
@@ -26,8 +26,8 @@
   right: 29rpx;
   display: grid;
   place-items: center;
-  width: 106rpx;
-  height: 106rpx;
+  width: 92rpx;
+  height: 92rpx;
   border-radius: 50%;
   background: var(--surface);
   box-shadow: 0 5rpx 18rpx rgba(18, 61, 48, .09);
@@ -40,8 +40,7 @@
 }
 
 .register-card {
-  margin-inline: 7rpx;
-  padding-top: 30rpx;
+  padding-top: 26rpx;
 }
 
 .register-card .auth-action {
@@ -66,7 +65,7 @@
 .register-section-title {
   margin-bottom: 22rpx;
   color: var(--ink);
-  font-size: 31rpx;
+  font-size: max(16px, 31rpx);
   font-weight: 760;
 }
 
@@ -97,8 +96,8 @@
 }
 
 .register-form .auth-input {
-  height: 104rpx;
-  min-height: 48px;
+  height: max(46px, var(--control-size));
+  min-height: 46px;
 }
 
 .register-picker {
@@ -117,7 +116,6 @@
   flex: none;
   width: 24rpx;
   height: 24rpx;
-  transform: rotate(90deg);
 }
 
 .register-form .auth-consent {

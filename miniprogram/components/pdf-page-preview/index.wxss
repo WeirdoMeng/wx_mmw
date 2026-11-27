@@ -49,13 +49,21 @@
 }
 
 .pdf-preview-pager {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(8px + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: var(--lift);
 }
 
-.pdf-preview-page-label { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.pdf-preview-page-label { min-width: 48px; color: var(--ink); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 
 .pdf-preview .pdf-preview-button {
   display: flex;
@@ -71,7 +79,9 @@
   color: var(--accent-dark);
   font-size: 14px;
   font-weight: 680;
+  line-height: 1.25;
+  text-align: center;
 }
 
 .pdf-preview .pdf-preview-error .pdf-preview-button { width: auto; flex: none; }
-.pdf-preview .pdf-preview-button[disabled] { opacity: .48; }
+.pdf-preview .pdf-preview-button[disabled] { border-color: var(--line); background: var(--field); color: var(--muted); }

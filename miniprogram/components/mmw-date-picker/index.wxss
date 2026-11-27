@@ -71,7 +71,7 @@
   min-height: 58px;
   padding: 10px 14px 9px 16px;
   border-bottom: 1px solid var(--picker-line);
-  background: linear-gradient(112deg, #e8f2e1, #fbf7e8 94%);
+  background: var(--picker-surface);
 }
 
 .date-picker-title {
@@ -79,7 +79,7 @@
   min-width: 0;
   align-items: center;
   gap: 9px;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 750;
 }
 
@@ -90,7 +90,7 @@
   flex: none;
   place-items: center;
   border-radius: 12px;
-  background: #fdfcf3;
+  background: var(--picker-tint);
 }
 
 .date-picker-sheet image { width: 17px; height: 17px; }
@@ -112,6 +112,7 @@
   background: transparent;
   font: inherit;
   line-height: 1.25;
+  text-align: center;
 }
 
 .date-picker-sheet .date-picker-close,
@@ -122,7 +123,7 @@
   background: var(--picker-tint);
 }
 
-.date-picker-sheet .date-picker-close { border-radius: 50%; background: var(--picker-surface); }
+.date-picker-sheet .date-picker-close { border-radius: 12px; }
 
 .date-picker-body {
   flex: 1 1 auto;
@@ -206,18 +207,17 @@
 .date-picker-sheet .date-picker-control:focus-visible { outline: 2px solid #7ba282; outline-offset: -2px; }
 
 .date-picker-footer {
-  display: flex;
+  display: grid;
   flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 14px calc(8px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--picker-line);
 }
 
 .date-picker-footer .date-picker-quick,
 .date-picker-footer .date-picker-cancel {
-  min-width: 70px;
+  width: 100% !important;
   padding-inline: 12px;
   border-color: var(--picker-line);
   font-weight: 700;

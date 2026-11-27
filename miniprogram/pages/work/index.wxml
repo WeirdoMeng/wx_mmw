@@ -50,7 +50,31 @@
           <image src="/images/ui/empty.png" mode="aspectFit" /><text>这一天还没有上传作业</text>
         </view>
         <block wx:for="{{assignments}}" wx:for-item="assignment" wx:for-index="assignmentIndex" wx:key="id">
-          <view wx:if="{{assignment.note || assignment.images.length}}" class="mmw-surface work-record">
+          <view wx:if="{{editing && editing.id === assignment.id}}" class="mmw-surface work-record work-editor">
+            <view class="work-heading">修改作业</view>
+            <view>
+              <text class="work-meta">作业日期</text>
+              <mmw-date-picker value="{{editing.date}}" label="作业日期" disabled="{{saving || picking || editConflict}}" bind:change="onAssignmentDate">
+                <view class="work-edit-date">
+                  <text>{{editing.date}}</text>
+                  <image src="/images/ui/calendar.png" mode="aspectFit" aria-hidden="true" />
+                </view>
+              </mmw-date-picker>
+            </view>
+            <view>
+              <text class="work-meta">作业说明</text>
+              <textarea class="work-edit-note" value="{{editing.note}}" disabled="{{saving || picking || editConflict}}"
+                maxlength="2000" placeholder="填写作业说明" aria-label="作业说明" bindinput="onAssignmentNote" />
+            </view>
+            <mmw-photos items="{{editing.photos}}" editable disabled="{{saving || picking || editConflict}}" bind:add="addAssignmentPhotos"
+              bind:remove="removeAssignmentPhoto" bind:preview="previewAssignmentDraft" />
+            <text wx:if="{{editError}}" class="work-edit-error" aria-live="polite">{{editError}}</text>
+            <view class="work-record-actions">
+              <button class="mmw-button mmw-button--white" disabled="{{saving || picking}}" bindtap="cancelAssignmentEditor">{{editConflict ? '取消并刷新' : '取消'}}</button>
+              <button class="mmw-button mmw-button--primary" loading="{{saving}}" disabled="{{saving || picking || editConflict}}" bindtap="saveAssignmentEdit">保存修改</button>
+            </view>
+          </view>
+          <view wx:elif="{{assignment.note || assignment.images.length}}" class="mmw-surface work-record">
             <view wx:if="{{assignment.note}}" class="work-copy"><text selectable>{{assignment.note}}</text></view>
             <view wx:if="{{assignment.images.length}}" class="work-section">
               <view class="work-section-head">
@@ -58,6 +82,10 @@
               </view>
               <mmw-photos items="{{assignment.images}}" retryable disabled="{{previewing}}" data-assignment="{{assignmentIndex}}"
                 bind:preview="previewPhoto" />
+            </view>
+            <view wx:if="{{assignment.canEdit && !editing}}" class="work-record-actions work-record-actions--full">
+              <button class="mmw-button mmw-button--primary" data-id="{{assignment.id}}" disabled="{{saving || previewing}}" bindtap="openAssignmentEditor">修改</button>
+              <button class="mmw-button mmw-button--white work-withdraw" data-id="{{assignment.id}}" disabled="{{saving || previewing}}" bindtap="withdrawAssignment">撤回</button>
             </view>
           </view>
         </block>

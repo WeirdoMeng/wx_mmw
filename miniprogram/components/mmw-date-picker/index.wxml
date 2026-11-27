@@ -3,11 +3,6 @@
   <slot />
 </button>
 
-<block wx:if="{{open}}">
-  <root-portal wx:if="{{portalSupported}}">
-    <include src="./sheet.wxml" />
-  </root-portal>
-  <block wx:else>
-    <include src="./sheet.wxml" />
-  </block>
-</block>
+<mmw-popup-back open="{{open}}" bind:dismiss="close">
+  <include src="./sheet.wxml" />
+</mmw-popup-back>

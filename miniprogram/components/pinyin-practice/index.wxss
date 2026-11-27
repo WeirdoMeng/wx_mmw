@@ -1,24 +1,24 @@
 :host { display: block; min-width: 0; }
 
-.pinyin-practice { display: grid; min-width: 0; gap: 14px; color: var(--ink); font-size: 14px; }
+.pinyin-practice { display: grid; min-width: 0; gap: 12px; color: var(--ink); font-size: 14px; }
 .pinyin-card {
   display: grid;
   min-width: 0;
   gap: 12px;
   padding: 15px;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface);
   box-shadow: var(--lift);
 }
-.pinyin-form-heading, .pinyin-preview-heading, .pinyin-setting, .pinyin-input-details {
+.pinyin-form-heading, .pinyin-setting, .pinyin-input-details {
   display: flex;
   min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
 }
-.pinyin-form-heading, .pinyin-preview-heading { flex-wrap: wrap; }
+.pinyin-form-heading { flex-wrap: wrap; }
 .pinyin-label { font-size: 17px; font-weight: 700; line-height: 1.25; }
 .pinyin-input {
   display: block;
@@ -34,10 +34,11 @@
   font-size: 16px;
   line-height: 1.55;
 }
+.pinyin-input:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .pinyin-input-details { align-items: baseline; flex-wrap: wrap; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .pinyin-count { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
-.pinyin-settings { display: grid; border-block: 1px solid var(--line); }
-.pinyin-setting { min-height: 47px; }
+.pinyin-settings { display: grid; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.pinyin-setting { min-height: 47px; padding-inline: 10px; }
 .pinyin-setting + .pinyin-setting { border-top: 1px solid var(--line); }
 .pinyin-setting switch { flex: none; }
 
@@ -62,9 +63,9 @@
   text-align: center;
 }
 .pinyin-practice button.pinyin-button::after { border: 0; }
-.pinyin-practice button.pinyin-example { border-color: transparent; background: transparent; }
-.pinyin-practice button.pinyin-primary { width: 100% !important; border-color: var(--accent); background: var(--accent); color: #fff; }
-.pinyin-practice button.pinyin-export { border-color: var(--control-border); }
+.pinyin-practice button.pinyin-example { padding-inline: 9px; font-size: 13px; }
+.pinyin-practice button.pinyin-primary { width: 100% !important; min-height: 46px; border-color: var(--accent); background: var(--accent); color: #fff; }
+.pinyin-practice button.pinyin-export { width: 100% !important; border-color: var(--control-border); }
 .pinyin-practice button.pinyin-button[disabled] { opacity: .55; }
 .pinyin-note, .pinyin-error { color: var(--muted); font-size: 13px; line-height: 1.45; }
 .pinyin-error { color: var(--danger); }

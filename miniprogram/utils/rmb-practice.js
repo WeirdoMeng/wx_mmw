@@ -1,5 +1,5 @@
 const MAX_MONEY_PIECES = 100
-const CAMPAIGN_VERSION = 3
+const CAMPAIGN_VERSION = 4
 const RECENT_LEVELS = 30
 const MAX_UNLOCK_LEVELS = 50
 
@@ -27,6 +27,21 @@ const PRODUCTS = [
 
 const ROUND_KINDS = ['identify', 'pay', 'basket']
 const LEGACY_KINDS = { identify: 'identify', pay: 'pay', change: 'pay', bonus: 'basket' }
+const BASKETS = []
+for (const primary of PRODUCTS) {
+  const others = PRODUCTS.filter(item => item !== primary)
+  for (const quantity of [2, 3]) {
+    for (const [index, first] of others.entries()) {
+      BASKETS.push({ primary, quantity, others: [first] })
+      for (const second of others.slice(index + 1)) BASKETS.push({ primary, quantity, others: [first, second] })
+    }
+  }
+}
+const BASKET_VARIANTS = BASKETS.length * 21
+
+function randomUint32() {
+  return Math.floor(Math.random() * 4294967296)
+}
 
 function inRange(value, min, max) {
   return Number.isSafeInteger(value) && value >= min && value <= max
@@ -82,6 +97,13 @@ function splitCash(amount) {
 }
 
 function orderFor(round) {
+  if (round.kind === 'basket' && round.basket !== undefined) {
+    const { primary, quantity, others } = BASKETS[round.basket % BASKETS.length]
+    const price = primary.price + Math.floor(round.basket / BASKETS.length) * 10
+    const items = [{ ...primary, price, quantity }, ...others.map(item => ({ ...item, quantity: 1 }))]
+      .map(item => ({ ...item, priceText: formatMoney(item.price), lineTotal: item.price * item.quantity }))
+    return { items, step: 'pay', answer: items.reduce((amount, item) => amount + item.lineTotal, 0), options: [] }
+  }
   const random = randomFromSeed(round.seed)
   const isBasket = round.kind === 'basket'
   const items = shuffle(PRODUCTS, random).slice(0, isBasket ? 2 + random(2) : 1)
@@ -97,13 +119,14 @@ function orderFor(round) {
   return { items: [], step: 'identify', answer: note.value, options: shuffle([note, ...alternatives], random) }
 }
 
-function newRound(kind, seed) {
-  return { kind, seed, picked: null, cash: [], finished: false }
+function newRound(kind, seed, basket) {
+  return { kind, seed, ...(basket === undefined ? {} : { basket }), picked: null, cash: [], finished: false }
 }
 
 function restoreRound(raw) {
   if (!ROUND_KINDS.includes(raw?.kind) || !inRange(raw.seed, 0, 4294967295)) return null
-  const round = { ...newRound(raw.kind, raw.seed), finished: raw.finished === true }
+  const basket = raw.kind === 'basket' && inRange(raw.basket, 0, BASKET_VARIANTS - 1) ? raw.basket : undefined
+  const round = { ...newRound(raw.kind, raw.seed, basket), finished: raw.finished === true }
   const order = orderFor(round)
   if (order.step === 'identify') {
     if (order.options.some(option => option.value === raw.picked)) round.picked = raw.picked
@@ -136,7 +159,7 @@ function migrateSignature(signature) {
 }
 
 function createUniqueRound(kind, reserved) {
-  const seed = Math.floor(Math.random() * 4294967296)
+  const seed = randomUint32()
   // Spread the first candidates around the random seed, then scan a fixed set if they were all used.
   // The fixed set covers more distinct composite orders than the maximum queue and history combined.
   for (let attempt = 0; attempt < 528; attempt += 1) {
@@ -148,7 +171,7 @@ function createUniqueRound(kind, reserved) {
     reserved.add(signature)
     return candidate
   }
-  throw new Error('暂时无法生成新关卡，请重试。')
+  return null
 }
 
 function levelKind(cleared) {
@@ -158,8 +181,30 @@ function levelKind(cleared) {
 function createQueue(state, count) {
   const reserved = new Set(state.recent)
   if (state.round) reserved.add(roundSignature(state.round))
+  for (const round of state.queue) reserved.add(roundSignature(round))
   const first = state.cleared + (state.round && !state.round.finished ? 1 : 0)
-  return Array.from({ length: count }, (_, index) => createUniqueRound(levelKind(first + index), reserved))
+  const queue = []
+  let { basketCursor } = state
+  for (let index = 0; index < count; index += 1) {
+    const kind = levelKind(first + index)
+    if (kind !== 'basket') {
+      const round = createUniqueRound(kind, reserved)
+      if (!round) break
+      queue.push(round)
+      continue
+    }
+    while (basketCursor < BASKET_VARIANTS) {
+      // 7919 与题库大小互质，沿固定步长遍历时每种价格与购物篮组合只会用到一次。
+      const basket = (state.basketStart + basketCursor * 7919) % BASKET_VARIANTS
+      basketCursor += 1
+      const round = newRound('basket', 0, basket)
+      if (reserved.has(roundSignature(round))) continue
+      queue.push(round)
+      break
+    }
+    if (queue.length === index) break
+  }
+  return { queue, basketCursor }
 }
 
 function levelCount(value) {
@@ -177,27 +222,31 @@ function advanceCampaign(state, trialLimit = 3) {
     return { ...state, round, source: 'unlocked', queue }
   }
   if (state.trialCleared < trialLimit) {
-    const round = createUniqueRound(levelKind(state.cleared), new Set(state.recent))
-    return { ...state, round, source: 'trial' }
+    const { queue: [round], basketCursor } = createQueue(state, 1)
+    if (round) return { ...state, round, source: 'trial', basketCursor }
   }
   return state.round ? { ...state, round: null, source: null } : state
 }
 
 function unlockCampaign(state, count) {
   if (state.round || state.queue.length || !inRange(count, 1, MAX_UNLOCK_LEVELS)) return state
-  const [round, ...queue] = createQueue(state, count)
-  return { ...state, round, source: 'unlocked', queue }
+  const { queue: [round, ...queue], basketCursor } = createQueue(state, count)
+  return round ? { ...state, round, source: 'unlocked', queue, basketCursor } : state
+}
+
+function nextGroupSize(state, count) {
+  return createQueue(state, count).queue.length
 }
 
 function updateCampaignRound(state, round) {
   const previous = state.round
-  if (!previous || previous.finished || round.kind !== previous.kind || round.seed !== previous.seed) return state
+  if (!previous || previous.finished || round.kind !== previous.kind || round.seed !== previous.seed || round.basket !== previous.basket) return state
   if (!round.finished) return { ...state, round }
   return {
     ...state, round,
     cleared: Math.min(Number.MAX_SAFE_INTEGER, state.cleared + 1),
     trialCleared: Math.min(Number.MAX_SAFE_INTEGER, state.trialCleared + Number(state.source === 'trial')),
-    recent: [...state.recent, roundSignature(round)].slice(-RECENT_LEVELS),
+    recent: round.basket === undefined ? [...state.recent, roundSignature(round)] : state.recent,
   }
 }
 
@@ -216,13 +265,13 @@ function legacyCampaign(raw, trialLimit) {
     version: CAMPAIGN_VERSION,
     cleared: Math.min(Number.MAX_SAFE_INTEGER, trialCleared + (bonus ? bonusDone : 0) + Number(!!completedOnMigration)),
     trialCleared,
-    round: null, source: null, queue: [],
+    round: null, source: null, queue: [], basketStart: randomUint32() % BASKET_VARIANTS, basketCursor: 0,
     recent: [regular, bonus && bonusRound].filter(round => round?.finished).map(roundSignature),
   }
   if (activeBonus) {
     state.round = bonusRound
     state.source = 'unlocked'
-    state.queue = createQueue(state, queued - Number(bonusRaw.finished !== true))
+    Object.assign(state, createQueue(state, queued - Number(bonusRaw.finished !== true)))
   } else if (regular && (regular.finished || trialCleared < trialLimit)) {
     state.round = regular
     state.source = 'trial'
@@ -232,7 +281,7 @@ function legacyCampaign(raw, trialLimit) {
 
 function restoreCampaign(raw, trialLimit = 3) {
   const migrating = raw?.version === 2
-  if (!migrating && raw?.version !== CAMPAIGN_VERSION) {
+  if (!migrating && raw?.version !== 3 && raw?.version !== CAMPAIGN_VERSION) {
     const migrated = legacyCampaign(raw, trialLimit)
     return migrated.round ? migrated : advanceCampaign(migrated, trialLimit)
   }
@@ -244,7 +293,7 @@ function restoreCampaign(raw, trialLimit = 3) {
   const trialCleared = levelCount(raw.trialCleared) + Number(!!completedOnMigration && raw.source === 'trial')
   let queue = Array.isArray(raw.queue) ? raw.queue.slice(0, MAX_UNLOCK_LEVELS - 1)
     .map(readRound).filter(item => item && !item.finished) : []
-  let recent = Array.isArray(raw.recent) ? raw.recent.slice(-RECENT_LEVELS)
+  let recent = Array.isArray(raw.recent) ? raw.recent.slice(-(RECENT_LEVELS + MAX_UNLOCK_LEVELS + 2))
     .filter(signature => typeof signature === 'string' && signature.length <= 256) : []
   if (migrating) {
     recent = recent.map(migrateSignature)
@@ -253,7 +302,7 @@ function restoreCampaign(raw, trialLimit = 3) {
     if (round) reserved.add(roundSignature(round))
     queue = queue.map(item => {
       const signature = roundSignature(item)
-      if (reserved.has(signature)) return createUniqueRound(item.kind, reserved)
+      if (reserved.has(signature)) return createUniqueRound(item.kind, reserved) || item
       reserved.add(signature)
       return item
     })
@@ -261,6 +310,8 @@ function restoreCampaign(raw, trialLimit = 3) {
   const state = {
     version: CAMPAIGN_VERSION, cleared, trialCleared: Math.min(cleared, trialCleared),
     round, source: round ? raw.source : null, queue, recent,
+    basketStart: inRange(raw.basketStart, 0, BASKET_VARIANTS - 1) ? raw.basketStart : randomUint32() % BASKET_VARIANTS,
+    basketCursor: inRange(raw.basketCursor, 0, BASKET_VARIANTS) ? raw.basketCursor : 0,
   }
   return state.round ? state : advanceCampaign(state, trialLimit)
 }
@@ -295,5 +346,5 @@ function checkAnswer(round) {
 
 module.exports = {
   MAX_MONEY_PIECES, orderFor, roundSignature, questionView, checkAnswer,
-  restoreCampaign, advanceCampaign, unlockCampaign, updateCampaignRound, remainingLevels,
+  restoreCampaign, advanceCampaign, unlockCampaign, updateCampaignRound, remainingLevels, nextGroupSize,
 }

@@ -65,10 +65,10 @@ page {
 .fin-org image { flex: none; width: 16px; height: 16px; }
 .fin-tabs {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   padding: 4px;
   border: 1px solid var(--fin-line);
-  border-radius: 17px;
+  border-radius: var(--radius-sm);
   background: #e8ede3;
 }
 
@@ -87,11 +87,11 @@ page {
   text-align: center;
 }
 
-.fin-tab--active { background: var(--fin-surface); color: var(--fin-hero); box-shadow: 0 2px 5px #18392f12; }
+.fin-tab--active { background: var(--lime); color: var(--fin-hero); }
 .fin-card, .fin-stage-panel, .fin-stage-form {
   min-width: 0;
   border: 1px solid var(--fin-line);
-  border-radius: 19px;
+  border-radius: var(--radius);
   background: var(--fin-surface);
 }
 
@@ -130,7 +130,7 @@ page {
 .fin-stage-icon image { width: 18px; height: 18px; }
 .fin-stage-copy, .fin-title-group { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .fin-stage-copy { flex: 1 1 0; }
-.fin-stage-label { color: var(--fin-muted); font-size: 11px; font-weight: 650; line-height: 1.3; }
+.fin-stage-label { color: var(--fin-muted); font-size: 12px; font-weight: 650; line-height: 1.3; }
 .fin-stage-name { color: var(--fin-ink); font-size: 16px; font-weight: 720; line-height: 1.35; overflow-wrap: anywhere; }
 .fin-stage-range { display: flex; flex-wrap: wrap; gap: 0 4px; color: var(--fin-muted); font-size: 12px; font-weight: 450; line-height: 1.4; }
 .fin-stage-range text { white-space: nowrap; }
@@ -288,10 +288,10 @@ page {
 .fin-work-primary {
   display: block;
   padding: 0;
-  border: 0;
-  border-radius: 13px;
-  background: var(--fin-primary);
-  color: #fffdf7;
+  border: 1px solid var(--fin-line);
+  border-radius: var(--radius-sm);
+  background: var(--fin-soft);
+  color: var(--fin-ink);
   font-size: 15px;
   font-weight: 680;
   line-height: 1.3;
@@ -309,10 +309,10 @@ page {
 
 .fin-work-primary-row > text { min-width: 0; flex: 1 1 0; text-align: center; }
 .fin-work-primary-icon, .fin-work-primary-arrow { display: flex; width: 29px; height: 29px; flex: 0 0 29px; align-items: center; justify-content: center; }
-.fin-work-primary-icon { border-radius: 8px; background: #d0eee238; }
-.fin-work-primary image { width: 16px; height: 16px; flex: none; filter: brightness(0) invert(1); }
+.fin-work-primary-icon { border-radius: 8px; background: var(--fin-surface); }
+.fin-work-primary image { width: 16px; height: 16px; flex: none; }
 .fin-work-primary-arrow { opacity: .78; }
-.fin-quick-grid { display: flex; gap: 7px; margin-top: 7px; }
+.fin-quick-grid { display: flex; gap: 8px; margin-top: 8px; }
 .fin-quick-cell { min-width: 0; flex: 1 1 0; align-self: stretch; }
 .fin-quick {
   min-height: 56px;
@@ -321,7 +321,7 @@ page {
   gap: 3px;
   padding: 6px 4px;
   border-color: var(--fin-line);
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   background: var(--fin-surface);
   color: var(--fin-ink);
   overflow-wrap: anywhere;
@@ -332,7 +332,7 @@ page {
 .fin-stage-form { margin-top: 8px; padding: 13px; }
 .fin-stage-form-body { display: flex; flex-direction: column; gap: 10px; }
 
-.fin-toolbar { display: flex; width: 100%; min-width: 0; align-items: stretch; gap: 7px; margin: 0 0 9px; }
+.fin-toolbar { display: flex; width: 100%; min-width: 0; align-items: stretch; gap: 8px; margin: 0 0 9px; }
 .fin-query-action { display: flex; min-width: 0; flex: 0 0 64px; }
 .fin-search {
   display: flex;
@@ -342,12 +342,13 @@ page {
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  border: 1px solid var(--fin-line);
-  border-radius: 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
   background: var(--fin-surface);
 }
 
 .fin-search image { width: 16px; height: 16px; flex: none; }
+.fin-search:focus-within { border-color: var(--fin-primary); }
 .fin-search-input { width: 0; min-width: 0; height: 42px; flex: 1 1 0; color: var(--fin-ink); font-size: 14px; }
 .fin-filter {
   display: flex;
@@ -356,8 +357,8 @@ page {
   justify-content: space-between;
   gap: 5px;
   padding: 5px 9px;
-  border: 1px solid var(--fin-line);
-  border-radius: 11px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
   background: var(--fin-surface);
   color: var(--fin-ink);
   font-size: 13px;
@@ -387,7 +388,7 @@ page {
   border-radius: 100px;
   background: var(--fin-soft);
   color: var(--fin-primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -418,13 +419,13 @@ page {
   display: flex;
   min-width: 0;
   align-items: stretch;
-  gap: 6px;
+  gap: 8px;
   margin-top: 9px;
 }
 
 .fin-bill-action { display: flex; min-width: 0; flex: 1 1 0; }
 .fin-bill-action--remove { flex: 0 0 48px; }
-.fin-bill-actions .fin-button { padding-inline: 5px; }
+.fin-bill-actions .fin-button { padding-inline: 5px; border-radius: var(--radius-sm); }
 .fin-bill-actions .fin-button text { line-height: 1.3; }
 .fin-chart-card { margin-top: 10px; }
 .fin-chart-card .fin-heading { font-size: 17px; }

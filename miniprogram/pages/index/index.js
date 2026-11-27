@@ -34,8 +34,7 @@ Page({
     this._opening = true
     this.setData({ loading: true, connectionError: false })
     try {
-      const session = await getApp().ensureSession({ refresh: true })
-      if (!this._closed && session.organization && ['parent', 'teacher'].includes(session.role)) goHome()
+      await getApp().ensureSession({ refresh: true })
     } catch (error) {
       if (!this._closed) {
         this.setData({ connectionError: true })

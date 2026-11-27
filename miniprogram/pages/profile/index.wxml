@@ -1,13 +1,13 @@
 <view class="profile-page mmw-safe-bottom">
   <view class="profile-header profile-header--{{role}}" style="padding-top: {{topInset}}px">
     <view class="profile-toolbar" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
-      <view class="mmw-mark"><image src="/images/ui/school.png" mode="aspectFit" aria-hidden="true" /></view>
+      <view class="mmw-mark"><image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" /></view>
       <text class="profile-brand">{{organizationName}}</text>
     </view>
     <view class="profile-heading">
       <view class="profile-identity">
         <text class="profile-title">我的</text>
-        <text wx:if="{{!loading && role}}" class="profile-role">{{role === 'teacher' ? '教师' : '家长'}}</text>
+        <text wx:if="{{!loading && role}}" class="profile-role">{{role === 'guest' ? '未绑定机构' : role === 'teacher' ? '教师' : '家长'}}</text>
       </view>
       <view class="profile-stamp" aria-hidden="true"><image src="/images/ui/profile.png" mode="aspectFit" /></view>
     </view>
@@ -37,6 +37,11 @@
         <text class="profile-item-title">扫码登记</text>
         <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
       </button>
+      <button wx:if="{{role === 'guest'}}" class="profile-shortcut" bindtap="onOpenEnrollmentHistory" hover-class="profile-shortcut--pressed">
+        <view class="profile-menu-icon"><image src="/images/ui/registration-history.png" mode="aspectFit" aria-hidden="true" /></view>
+        <text class="profile-item-title">登记记录</text>
+        <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
+      </button>
       <button wx:if="{{role === 'parent'}}" class="profile-shortcut" bindtap="onOpenChildren" hover-class="profile-shortcut--pressed">
         <view class="profile-menu-icon"><image src="/images/ui/child.png" mode="aspectFit" aria-hidden="true" /></view>
         <text class="profile-item-title">我的孩子</text>
@@ -54,12 +59,12 @@
           <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
         </button>
         <button wx:if="{{teacher.canManageFinance === true}}" class="profile-shortcut" bindtap="onOpenFinance" hover-class="profile-shortcut--pressed">
-          <view class="profile-menu-icon"><image src="/images/ui/document.png" mode="aspectFit" aria-hidden="true" /></view>
+          <view class="profile-menu-icon"><image src="/images/ui/finance-wallet.png" mode="aspectFit" aria-hidden="true" /></view>
           <text class="profile-item-title">财务管理</text>
           <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
         </button>
         <button wx:if="{{teacher.canManageMealExpenses === true}}" class="profile-shortcut" bindtap="onOpenMealExpenses" hover-class="profile-shortcut--pressed">
-          <view class="profile-menu-icon"><image src="/images/ui/meal.png" mode="aspectFit" aria-hidden="true" /></view>
+          <view class="profile-menu-icon"><image src="/images/ui/meal-expense.png" mode="aspectFit" aria-hidden="true" /></view>
           <text class="profile-item-title">餐食费用</text>
           <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
         </button>
@@ -81,6 +86,7 @@
   </view>
 </view>
 
+<mmw-popup-back open="{{!loading && !error && choosingOrganization}}" bind:dismiss="onCloseOrganizations">
 <view wx:if="{{!loading && !error && choosingOrganization}}" class="student-sheet-mask">
   <view class="student-sheet" aria-role="dialog" aria-label="切换机构">
     <view class="student-sheet-header">
@@ -110,3 +116,4 @@
     </scroll-view>
   </view>
 </view>
+</mmw-popup-back>

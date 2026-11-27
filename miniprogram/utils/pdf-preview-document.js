@@ -1,9 +1,10 @@
 const documents = new Map()
 let sequence = 0
 
-function createPdfPreviewDocument(title, bytes, toolKey, categoryId) {
+function createPdfPreviewDocument(title, source, toolKey, categoryId) {
   const id = 'tool-pdf-' + Date.now() + '-' + ++sequence
-  documents.set(id, { title, bytes, toolKey, categoryId })
+  const content = typeof source === 'string' ? { filePath: source } : { bytes: source }
+  documents.set(id, { title, toolKey, categoryId, ...content })
   return id
 }
 
