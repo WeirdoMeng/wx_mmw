@@ -4,6 +4,7 @@ const {getNavigationInsets} = require('../../utils/navigation')
 const {parseDate, dateLabel} = require('../../components/mmw-calendar/date')
 const {MAX_PHOTOS, choosePhotos} = require('../../utils/photo-picker')
 const {prepareImages, appendPhotos} = require('../../utils/photo-draft')
+const {previewDetailImages, consumeDetailPreviewReturn} = require('../../utils/detail-photo-preview')
 
 const NO_ACCESS = '当前账号没有这条作业记录的查看权限。'
 const OTHER_ORGANIZATION = '当前机构已变更，请重新打开此记录。'
@@ -74,7 +75,7 @@ Page({
   },
 
   onShow() {
-    if (this.data.editing || this.data.saving) return
+    if (consumeDetailPreviewReturn(this) || this.data.editing || this.data.saving) return
     return this.loadDetail()
   },
 
@@ -368,7 +369,7 @@ Page({
         wx.showToast({title: selected ? '照片暂不可用，请重试' : '照片已更新，请重新选择', icon: 'none'})
         return
       }
-      wx.previewImage({
+      previewDetailImages(this, {
         current: selected.url,
         urls: images.map((item) => item.url).filter(Boolean),
         fail: () => {

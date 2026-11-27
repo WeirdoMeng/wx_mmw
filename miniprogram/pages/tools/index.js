@@ -46,7 +46,6 @@ Page({
     membershipBusy: false,
     membershipPaymentAvailable: false,
     membershipLocalPreview: false,
-    membershipOrderPending: false,
     membershipAwaitingConfirmation: false,
     membershipPrice: '',
     membershipPriceFen: null,
@@ -87,14 +86,13 @@ Page({
     }
   },
 
-  applyMembershipStatus({ lifetimeMember, priceFen, paymentAvailable, pendingOutTradeNo }) {
+  applyMembershipStatus({ lifetimeMember, priceFen, paymentAvailable }) {
     const membershipLocalPreview = usesLocalApi()
     if (lifetimeMember) this._acceptedMembershipOrder = ''
     this.setData({
       lifetimeMember, membershipChecked: true,
       membershipPaymentAvailable: paymentAvailable === true,
       membershipLocalPreview,
-      membershipOrderPending: !lifetimeMember && !!pendingOutTradeNo,
       membershipAwaitingConfirmation: !lifetimeMember && !!this._acceptedMembershipOrder,
       ...membershipPriceView(priceFen, membershipLocalPreview),
     })
@@ -119,7 +117,7 @@ Page({
       this.setData({
         lifetimeMember: false, membershipChecked: membershipLocalPreview, membershipPaymentAvailable: false,
         membershipLocalPreview,
-        membershipOrderPending: false, membershipAwaitingConfirmation: false,
+        membershipAwaitingConfirmation: false,
         ...membershipPriceView(null, membershipLocalPreview),
       })
     }
@@ -200,7 +198,6 @@ Page({
         if (!visible() || order?.lifetimeMember || !canUseTools(app.globalData.session)) return
         if (!order?.outTradeNo) throw new Error('支付订单未建立，请重试。')
         outTradeNo = order.outTradeNo
-        this.setData({ membershipOrderPending: true })
         await requestToolMembershipPayment(order.payment, expectedPriceFen)
         paymentAccepted = true
         if (!sameAccount()) return

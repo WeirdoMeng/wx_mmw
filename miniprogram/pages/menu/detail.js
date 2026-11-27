@@ -1,5 +1,6 @@
 const { request } = require('../../utils/api')
 const { shareCardFields, shareText } = require('../../utils/share-preview')
+const { previewDetailImages, consumeDetailPreviewReturn } = require('../../utils/detail-photo-preview')
 const { DISHES, describeWeek, menuDays, menuImages } = require('./week')
 
 const PAGE = '/pages/menu/detail'
@@ -47,7 +48,7 @@ Page({
   },
 
   onShow() {
-    if (!this.data.singlePage) return this.loadMenu()
+    if (!this.data.singlePage && !consumeDetailPreviewReturn(this)) return this.loadMenu()
   },
 
   onUnload() {
@@ -145,7 +146,7 @@ Page({
       const active = latest.find(photo => photo.id === key)
       this.presentMenu(week, menu)
       if (!active?.url) throw Error(active ? '照片暂时无法加载，请重试。' : '菜谱图片已更新，请重新点按。')
-      wx.previewImage({
+      previewDetailImages(this, {
         current: active.url, urls: latest.map(photo => photo.url).filter(Boolean),
         fail: () => wx.showToast({ title: '照片预览失败，请重试', icon: 'none' }),
       })

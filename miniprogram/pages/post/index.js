@@ -1,5 +1,6 @@
 const { request } = require('../../utils/api')
 const { shareCardFields } = require('../../utils/share-preview')
+const { previewDetailImages, consumeDetailPreviewReturn } = require('../../utils/detail-photo-preview')
 const { POST_CHANGED } = require('../publish/editor')
 
 const SHARE_TITLE = '托管动态'
@@ -54,7 +55,7 @@ Page({
   },
 
   onShow() {
-    if (!this.data.singlePage) return this.loadPost()
+    if (!this.data.singlePage && !consumeDetailPreviewReturn(this)) return this.loadPost()
   },
 
   onUnload() {
@@ -118,6 +119,7 @@ Page({
       success: ({ tapIndex }) => {
         if (this._loadId !== loadId || !this.data.canManage) return
         if (tapIndex === 0) {
+          this._detailPhotoPreview = null
           wx.navigateTo({
             url: '/pages/publish/index?id=' + encodeURIComponent(post.id) + '&org=' + encodeURIComponent(this._organizationId),
             events: { [POST_CHANGED]: (change) => this.notifyPostChanged(change) },
@@ -187,7 +189,7 @@ Page({
       }
       const urls = post.images.map((image) => image.url).filter(Boolean)
       const current = post.images.find((image) => image.id === key)?.url
-      if (current) wx.previewImage({
+      if (current) previewDetailImages(this, {
         current, urls,
         fail: () => {
           if (this._loadId === loadId) wx.showToast({ title: '照片预览失败，请重试', icon: 'none' })

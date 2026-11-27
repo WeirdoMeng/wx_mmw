@@ -123,9 +123,11 @@ async function requestToolMembershipPayment(payment, expectedPriceFen) {
       signData, mode, paySig, signature,
       success: resolve,
       fail(error) {
-        const cancelled = error?.errCode === -2 || /cancel/i.test(error?.errMsg || '')
+        const errCode = Number(error?.errCode)
+        const cancelled = errCode === -2 || /cancel/i.test(error?.errMsg || '')
+        const reason = Number.isSafeInteger(errCode) && errCode !== 0 ? `（微信错误码 ${errCode}）` : ''
         reject(new ServiceError(cancelled ? 'PAYMENT_CANCELLED' : 'PAYMENT_FAILED',
-          cancelled ? '已取消支付。' : '支付暂未完成，请重试。'))
+          cancelled ? '已取消支付。' : `支付暂未完成${reason}，请重试。`))
       },
     })
   })
