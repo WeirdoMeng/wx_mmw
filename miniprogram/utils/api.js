@@ -9,6 +9,7 @@ const STORY_PREFIX = '/api/v1/stories'
 const TOOL_MEMBERSHIP_PREFIX = '/api/v1/tools/membership'
 const PHOTO_SOLVING_PREFIX = '/api/v1/tools/photo-solving'
 const HANDWRITING_ERASE_PREFIX = '/api/v1/tools/handwriting-erase'
+const HOMEWORK_ATTACHMENT_PATH = '/api/v1/homework/attachments'
 const MAX_LOCAL_PREVIEWS = 80
 const localPreviewFiles = new Map()
 const MEDIA_READERS = {
@@ -104,6 +105,9 @@ async function send(method, origin, path, options) {
     if (method === 'request') connection.header = { 'Content-Type': 'application/json', ...options.header }
     response = await call(method, connection)
   } catch {
+    if (method === 'uploadFile' && path === HOMEWORK_ATTACHMENT_PATH) {
+      throw new ServiceError('ATTACHMENT_UPLOAD', '附件上传失败，请检查网络后重试。')
+    }
     const upload = method === 'uploadFile'
     throw new ServiceError(
       upload ? 'IMAGE_UPLOAD' : 'API_NETWORK',
@@ -215,7 +219,7 @@ function toolIconPhotos(data, selection) {
     .map(tool => ({ id: tool.iconId || tool.iconUrl, url: tool.iconUrl, tool }))
 }
 
-function request(action, payload = {}, { feedbackPhotosOnly = false, toolIconPreviews = false } = {}) {
+function request(action, payload = {}, { feedbackPhotosOnly = false, toolIconPreviews = false, skipLocalPhotos = false } = {}) {
   const expected = ORGANIZATION_FREE.has(action) ? null : currentScope()
   const allowUnbound = TOOL_SETTINGS_ACTIONS.has(action)
   const response = authenticated('request', '/api/v1/actions', {
@@ -225,13 +229,20 @@ function request(action, payload = {}, { feedbackPhotosOnly = false, toolIconPre
   const readPhotos = action === 'listTools' && toolIconPreviews
     ? data => toolIconPhotos(data, toolIconPreviews)
     : MEDIA_READERS[action]
-  if (!readPhotos || !usesLocalApi()) return response
+  if (skipLocalPhotos || !readPhotos || !usesLocalApi()) return response
   const mediaOrigin = apiOrigin() + '/api/v1/media/'
   return response.then(async (data) => {
     const photos = action === 'getDay' && feedbackPhotosOnly ? data.feedback?.images || [] : readPhotos(data)
-    for (let offset = 0; offset < photos.length; offset += 4) {
+    const display = photos.map(photo => () => downloadLocalPhoto(photo, mediaOrigin))
+    if (action === 'getDay') {
+      const records = feedbackPhotosOnly ? [data.feedback] : [...data.assignments, data.feedback]
+      for (const item of records.flatMap(record => record?.media || [])) {
+        if (item.posterUrl) display.push(() => downloadLocalPoster(item, mediaOrigin))
+      }
+    }
+    for (let offset = 0; offset < display.length; offset += 4) {
       assertScope(expected, allowUnbound)
-      await Promise.all(photos.slice(offset, offset + 4).map((photo) => downloadLocalPhoto(photo, mediaOrigin)))
+      await Promise.all(display.slice(offset, offset + 4).map(load => load()))
     }
     assertScope(expected, allowUnbound)
     if (action === 'getWeeklyMenu' && data.menu) data.menu.image = photos[0] || null
@@ -265,6 +276,27 @@ async function downloadLocalPhoto(photo, mediaOrigin) {
     photo.url = ''
     photo.failed = true
   }
+}
+
+async function downloadLocalPoster(item, mediaOrigin) {
+  const poster = {id: item.id + ':poster', url: item.posterUrl}
+  await downloadLocalPhoto(poster, mediaOrigin)
+  item.posterUrl = poster.url
+}
+
+async function readRecordShare(token) {
+  const origin = apiOrigin()
+  const record = await send('request', origin, '/api/v1/shared-records/read', {
+    method: 'POST', data: { token },
+  })
+  if (origin.startsWith('http://')) {
+    const mediaOrigin = origin + '/api/v1/media/shared/' + token + '/'
+    await Promise.all([
+      ...record.images.map(photo => downloadLocalPhoto(photo, mediaOrigin)),
+      ...(record.media || []).filter(item => item.posterUrl).map(item => downloadLocalPoster(item, mediaOrigin)),
+    ])
+  }
+  return record
 }
 
 function sizeOf(filePath) {
@@ -313,6 +345,23 @@ async function uploadImages(paths) {
     uploaded.push(await authenticated('uploadFile', '/api/v1/media', { filePath, name: 'file' }, expected))
   }
   return uploaded
+}
+
+function uploadHomeworkAttachment({localPath, kind, name}) {
+  return authenticated('uploadFile', HOMEWORK_ATTACHMENT_PATH, {
+    filePath: localPath, name: 'file', formData: {kind, name}, timeout: 120_000,
+  }, currentScope())
+}
+
+async function downloadHomeworkAttachment(url) {
+  if (typeof url !== 'string' || !url.startsWith(apiOrigin() + '/api/v1/media/')) {
+    throw new ServiceError('ATTACHMENT_UNAVAILABLE', '附件已失效，请重新打开作业记录。')
+  }
+  const result = await call('downloadFile', {url, timeout: 120_000})
+  if (result.statusCode !== 200 || !result.tempFilePath) {
+    throw new ServiceError('ATTACHMENT_DOWNLOAD', '附件下载失败，请重试。')
+  }
+  return result.tempFilePath
 }
 
 function financeTransport(method, path, options) {
@@ -429,7 +478,8 @@ function uploadMealExpenseProof(path) {
   return uploadProof(MEAL_EXPENSE_PREFIX + '/photos', path)
 }
 
-module.exports = { request, uploadImages, setRequestOrganization, rememberOrganization, usesLocalApi, ServiceError, renderToolPdfPage,
+module.exports = { request, readRecordShare, uploadImages, uploadHomeworkAttachment, downloadHomeworkAttachment,
+  setRequestOrganization, rememberOrganization, usesLocalApi, ServiceError, renderToolPdfPage,
   requestPhotoSolving, requestPhotoSolvingAccess,
   requestHandwritingErase, requestHandwritingCut, requestHandwritingRecognition, requestHandwritingEraseAccess, compressImageForUpload,
   FINANCE_PREFIX, financeTransport, uploadFinanceProof, MEAL_EXPENSE_PREFIX, mealExpenseTransport, uploadMealExpenseProof,

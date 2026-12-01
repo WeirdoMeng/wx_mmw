@@ -7,7 +7,8 @@
   <block wx:else>
     <view class="review-heading">
       <view class="review-heading-copy">
-        <text class="review-organization">{{organizationName}}</text>
+        <mmw-organization-switch id="organization-switch" label="{{organizationName}}" icon="{{''}}" variant="compact"
+          enabled="{{!loading && !error}}" busy="{{!!active || saving}}" />
         <text class="review-title" aria-role="heading">登记申请</text>
       </view>
       <text class="review-count" aria-live="polite">{{total}} 条申请</text>

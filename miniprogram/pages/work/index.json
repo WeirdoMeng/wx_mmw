@@ -1,5 +1,9 @@
 {
   "navigationStyle": "custom",
   "navigationBarTitleText": "托管中心",
-  "onReachBottomDistance": 80
+  "onReachBottomDistance": 80,
+  "usingComponents": {
+    "homework-attachments": "/components/homework-attachments/index",
+    "mmw-shared-record": "/components/mmw-shared-record/index"
+  }
 }

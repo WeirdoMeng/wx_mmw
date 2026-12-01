@@ -3,6 +3,7 @@
   "navigationBarBackgroundColor": "#F4F7EE",
   "navigationBarTextStyle": "black",
   "usingComponents": {
-    "mmw-share-cover": "/components/mmw-share-cover/index"
+    "mmw-share-cover": "/components/mmw-share-cover/index",
+    "mmw-shared-record": "/components/mmw-shared-record/index"
   }
 }

@@ -2,6 +2,7 @@
   "navigationBarTitleText": "每周菜谱",
   "enablePullDownRefresh": true,
   "usingComponents": {
-    "mmw-share-cover": "/components/mmw-share-cover/index"
+    "mmw-share-cover": "/components/mmw-share-cover/index",
+    "mmw-shared-record": "/components/mmw-shared-record/index"
   }
 }

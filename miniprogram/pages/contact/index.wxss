@@ -59,6 +59,12 @@ page {
   box-shadow: var(--lift);
 }
 
+.contact-reporting {
+  margin-top: 22rpx;
+  padding-top: 20rpx;
+  border-top: 2rpx solid var(--line);
+}
+
 .contact-support-heading,
 .contact-qr-row,
 .contact-wechat-row {

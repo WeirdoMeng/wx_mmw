@@ -136,8 +136,8 @@
 
   <block wx:else>
     <view class="fin-org">
-      <image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" />
-      <text>{{organizationName}}</text>
+      <mmw-organization-switch id="organization-switch" label="{{organizationName}}" variant="compact"
+        enabled="{{authorized}}" busy="{{!!panel || saving || picking || exporting}}" />
     </view>
 
     <view class="fin-tabs" aria-role="tablist" aria-label="财务功能">

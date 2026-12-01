@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "mmw-photos": "/components/mmw-photos/index",
+    "homework-attachments": "/components/homework-attachments/index"
+  }
+}

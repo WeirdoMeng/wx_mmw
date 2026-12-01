@@ -10,8 +10,8 @@
 <view class="home-page">
   <view class="home-content" style="padding-top: {{topInset}}px;">
     <view class="mmw-organization-bar" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
-      <image wx:if="{{role}}" src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" />
-      <text wx:if="{{role}}">{{organizationName || '托管中心'}}</text>
+      <mmw-organization-switch id="organization-switch" label="{{role ? organizationName || '托管中心' : ''}}"
+        enabled="{{!!role && role !== 'guest' && !sessionLoading && !sessionError}}" busy="{{!!sheet || saving || picking || submitting}}" />
     </view>
     <view wx:if="{{sessionLoading}}" class="mmw-surface home-message"><text>正在加载…</text></view>
     <view wx:elif="{{sessionError}}" class="mmw-surface home-message home-message--error">
@@ -71,22 +71,26 @@
               <view class="upload-label">学习情况</view>
               <textarea class="home-field teacher-note" value="{{editorNote}}" maxlength="1800" disabled="{{saving}}" bindinput="changeEditorNote" placeholder="写下当天的学习情况" aria-label="学习情况" />
               <view class="attachment-area">
-                <text class="attachment-count">照片 {{editorPhotos.length}} / {{maxPhotos}}</text>
-                <mmw-photos items="{{editorPhotos}}" editable retryable disabled="{{saving || picking}}"
-                  data-kind="editor" bind:add="addPhotos" bind:remove="removePhoto" bind:preview="previewPhoto" />
+                <text class="attachment-count">附件（选填） · {{editorMedia.length + editorAttachments.length}} / {{maxPhotos}}</text>
+                <mmw-photos items="{{editorMedia}}" editable retryable disabled="{{saving || picking}}"
+                  limit="{{maxPhotos - editorAttachments.length}}" add-label="添加附件" add-icon="/images/ui/add.png"
+                  data-kind="editor" bind:add="addHomeworkMedia" bind:remove="removeMedia" bind:preview="previewMedia" />
+                <homework-attachments items="{{editorAttachments}}" editable disabled="{{saving || picking}}"
+                  data-kind="editor" bind:open="openDraftAttachment" bind:remove="removeHomeworkAttachment" />
               </view>
               <view class="home-pair">
                 <button class="mmw-button mmw-button--primary home-control" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="submitFeedback">
                   <image wx:if="{{!saving}}" class="home-icon" src="{{hasSavedFeedback ? '/images/ui/save.png' : '/images/ui/send.png'}}" mode="aspectFit" aria-hidden="true" /><text>{{hasSavedFeedback ? '保存修改' : '提交反馈'}}</text>
                 </button>
-                <button wx:if="{{hasSavedFeedback}}" class="mmw-button mmw-button--white home-control" open-type="share" data-share="feedback" disabled="{{saving || picking}}">
+                <button wx:if="{{shareRecord}}" class="mmw-button mmw-button--white home-control" open-type="share" data-share="feedback" disabled="{{saving || picking}}" aria-label="分享反馈，持有卡片的人均可查看">
                   <image class="home-icon" src="/images/ui/share.png" mode="aspectFit" /><text>分享到聊天</text>
                 </button>
               </view>
+              <text wx:if="{{shareRecord}}" class="home-muted">持有卡片的人均可查看本条反馈和附件。</text>
             </view>
           </block>
           <button wx:elif="{{feedbackPreview}}" class="mmw-surface preview-card" bindtap="openFeedback"
-            aria-label="{{'查看反馈详情，' + (feedbackPreview.status === 'done' ? '已完成' : '未完成') + (feedbackPreview.count ? '，' + feedbackPreview.count + ' 张照片' : '')}}">
+            aria-label="{{'查看反馈详情，' + (feedbackPreview.status === 'done' ? '已完成' : '未完成') + (feedbackPreview.count ? '，' + feedbackPreview.count + ' 项照片或视频' : '') + (feedbackPreview.attachmentCount ? '，' + feedbackPreview.attachmentCount + ' 个文件' : '')}}">
             <view class="preview-heading">
               <view class="home-badge {{feedbackPreview.status === 'done' ? '' : 'home-badge--pending'}}">
                 <image wx:if="{{feedbackPreview.status === 'done'}}" src="/images/ui/check.png" mode="aspectFit" aria-hidden="true" />
@@ -98,9 +102,10 @@
               </view>
             </view>
             <text wx:if="{{feedbackPreview.note}}" class="preview-note">{{feedbackPreview.note}}</text>
-            <view wx:if="{{feedbackPreview.photos.length}}" class="preview-photos">
-              <mmw-photos items="{{feedbackPreview.photos}}" total-count="{{feedbackPreview.count}}" passive />
+            <view wx:if="{{feedbackPreview.media.length}}" class="preview-photos">
+              <mmw-photos items="{{feedbackPreview.media}}" total-count="{{feedbackPreview.count}}" mixed-media passive />
             </view>
+            <text wx:if="{{feedbackPreview.attachmentCount}}" class="home-muted">文件 · {{feedbackPreview.attachmentCount}} 项</text>
           </button>
           <view wx:else class="mmw-surface home-message">
             <image class="home-icon" src="/images/ui/message.png" mode="aspectFit" /><text>当天暂无老师反馈</text>
@@ -164,9 +169,15 @@
       <view class="upload-label">作业内容</view>
       <textarea class="home-field upload-field" value="{{uploadNote}}" maxlength="1000" disabled="{{submitting}}" bindinput="changeUploadNote" placeholder="输入作业说明" aria-label="作业说明" />
       <view class="attachment-area">
-        <text class="attachment-count">照片 {{uploadPhotos.length}} / {{maxPhotos}}</text>
-        <mmw-photos items="{{uploadPhotos}}" editable disabled="{{submitting || picking}}"
-          data-kind="upload" bind:add="addPhotos" bind:remove="removePhoto" bind:preview="previewPhoto" />
+        <view class="upload-media-heading">
+          <text class="upload-media-title" aria-role="heading">照片与视频</text>
+          <text class="attachment-count">附件选填 · {{uploadMedia.length + uploadAttachments.length}} / {{maxPhotos}}</text>
+        </view>
+        <mmw-photos items="{{uploadMedia}}" editable disabled="{{submitting || picking}}"
+          limit="{{maxPhotos - uploadAttachments.length}}" add-label="添加附件" add-icon="/images/ui/add.png"
+          data-kind="upload" bind:add="addHomeworkMedia" bind:remove="removeMedia" bind:preview="previewMedia" />
+        <homework-attachments items="{{uploadAttachments}}" editable disabled="{{submitting || picking}}"
+          data-kind="upload" bind:open="openDraftAttachment" bind:remove="removeHomeworkAttachment" />
       </view>
       <view wx:if="{{uploadError}}" class="sheet-error" aria-live="polite">{{uploadError}}</view>
       <button class="mmw-button mmw-button--primary home-control sheet-submit" loading="{{submitting}}" disabled="{{submitting || picking}}" bindtap="submitAssignment">上传到所选日期</button>

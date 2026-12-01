@@ -116,9 +116,6 @@ button:focus-visible { outline: 3rpx solid var(--accent); outline-offset: 4rpx; 
   font-weight: 660;
 }
 
-.mmw-organization-bar image { flex: none; width: 32rpx; height: 32rpx; }
-.mmw-organization-bar text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 .mmw-mark {
   display: flex;
   flex: none;

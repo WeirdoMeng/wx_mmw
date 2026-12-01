@@ -1,4 +1,5 @@
-<view class="work-page">
+<mmw-shared-record wx:if="{{publicShare}}" id="shared-record" token="{{publicShareToken}}" custom-nav />
+<view wx:else class="work-page">
   <view class="work-nav" style="height: {{navHeight}}px; padding-top: {{statusBar}}px;">
     <button class="work-back" bindtap="goBack" aria-label="返回">
       <image src="/images/ui/back.png" mode="aspectFit" />
@@ -30,16 +31,17 @@
       </view>
 
       <block wx:if="{{kind === 'feedback'}}">
-        <view wx:if="{{feedback && (feedback.note || feedback.images.length)}}" class="mmw-surface work-record">
+        <view wx:if="{{feedback && (feedback.note || feedback.media.length || feedback.attachments.length)}}" class="mmw-surface work-record">
           <view wx:if="{{feedback.note}}" class="work-copy">
             <text selectable>{{feedback.note}}</text>
           </view>
-          <view wx:if="{{feedback.images.length}}" class="work-section">
+          <view wx:if="{{feedback.media.length}}" class="work-section">
             <view class="work-section-head">
-              <text class="work-heading">完成照片</text><text class="work-meta">{{feedback.images.length}} 张</text>
+              <text class="work-heading">照片与视频</text><text class="work-meta">{{feedback.media.length}} 项</text>
             </view>
-            <mmw-photos items="{{feedback.images}}" retryable disabled="{{previewing}}" bind:preview="previewPhoto" />
+            <mmw-photos items="{{feedback.media}}" retryable disabled="{{previewing}}" bind:preview="previewPhoto" />
           </view>
+          <homework-attachments items="{{feedback.attachments}}" disabled="{{previewing}}" bind:open="openAttachment" />
         </view>
         <view wx:elif="{{!feedback}}" class="mmw-surface work-message">
           <image src="/images/ui/message.png" mode="aspectFit" /><text>当天暂无老师反馈</text>
@@ -66,23 +68,34 @@
               <textarea class="work-edit-note" value="{{editing.note}}" disabled="{{saving || picking || editConflict}}"
                 maxlength="2000" placeholder="填写作业说明" aria-label="作业说明" bindinput="onAssignmentNote" />
             </view>
-            <mmw-photos items="{{editing.photos}}" editable disabled="{{saving || picking || editConflict}}" bind:add="addAssignmentPhotos"
-              bind:remove="removeAssignmentPhoto" bind:preview="previewAssignmentDraft" />
+            <view class="work-section work-editor-media">
+              <view class="work-section-head">
+                <text class="work-heading" aria-role="heading">照片与视频</text>
+                <text class="work-meta">附件选填 · {{editing.media.length + editing.attachments.length}} / {{maxAssets}}</text>
+              </view>
+              <mmw-photos items="{{editing.media}}" editable disabled="{{saving || picking || editConflict || previewing}}"
+                limit="{{maxAssets - editing.attachments.length}}" add-label="添加附件" add-icon="/images/ui/add.png" bind:add="addAssignmentMedia"
+                bind:remove="removeAssignmentMedia" bind:preview="previewAssignmentDraft" />
+              <homework-attachments items="{{editing.attachments}}" editable disabled="{{saving || picking || editConflict || previewing}}"
+                data-draft="{{true}}" bind:open="openAttachment" bind:remove="removeAssignmentAttachment" />
+            </view>
             <text wx:if="{{editError}}" class="work-edit-error" aria-live="polite">{{editError}}</text>
             <view class="work-record-actions">
-              <button class="mmw-button mmw-button--white" disabled="{{saving || picking}}" bindtap="cancelAssignmentEditor">{{editConflict ? '取消并刷新' : '取消'}}</button>
-              <button class="mmw-button mmw-button--primary" loading="{{saving}}" disabled="{{saving || picking || editConflict}}" bindtap="saveAssignmentEdit">保存修改</button>
+              <button class="mmw-button mmw-button--white" disabled="{{saving || picking || previewing}}" bindtap="cancelAssignmentEditor">{{editConflict ? '取消并刷新' : '取消'}}</button>
+              <button class="mmw-button mmw-button--primary" loading="{{saving}}" disabled="{{saving || picking || editConflict || previewing}}" bindtap="saveAssignmentEdit">保存修改</button>
             </view>
           </view>
-          <view wx:elif="{{assignment.note || assignment.images.length}}" class="mmw-surface work-record">
+          <view wx:elif="{{assignment.note || assignment.media.length || assignment.attachments.length}}" class="mmw-surface work-record">
             <view wx:if="{{assignment.note}}" class="work-copy"><text selectable>{{assignment.note}}</text></view>
-            <view wx:if="{{assignment.images.length}}" class="work-section">
+            <view wx:if="{{assignment.media.length}}" class="work-section">
               <view class="work-section-head">
-                <text class="work-heading">作业照片</text><text class="work-meta">{{assignment.images.length}} 张</text>
+                <text class="work-heading">照片与视频</text><text class="work-meta">{{assignment.media.length}} 项</text>
               </view>
-              <mmw-photos items="{{assignment.images}}" retryable disabled="{{previewing}}" data-assignment="{{assignmentIndex}}"
+              <mmw-photos items="{{assignment.media}}" retryable disabled="{{previewing}}" data-assignment="{{assignmentIndex}}"
                 bind:preview="previewPhoto" />
             </view>
+            <homework-attachments items="{{assignment.attachments}}" disabled="{{previewing}}"
+              data-assignment-id="{{assignment.id}}" bind:open="openAttachment" />
             <view wx:if="{{assignment.canEdit && !editing}}" class="work-record-actions work-record-actions--full">
               <button class="mmw-button mmw-button--primary" data-id="{{assignment.id}}" disabled="{{saving || previewing}}" bindtap="openAssignmentEditor">修改</button>
               <button class="mmw-button mmw-button--white work-withdraw" data-id="{{assignment.id}}" disabled="{{saving || previewing}}" bindtap="withdrawAssignment">撤回</button>

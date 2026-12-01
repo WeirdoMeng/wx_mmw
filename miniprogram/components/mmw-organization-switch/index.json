@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "mmw-popup-back": "/components/mmw-popup-back/index"
+  }
+}

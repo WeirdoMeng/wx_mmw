@@ -37,6 +37,7 @@ Page({
     menuWidth: 96,
     organizationId: '',
     organizationName: '',
+    choosingOrganization: false,
     role: 'guest',
     categories: [],
     loading: true,
@@ -69,6 +70,10 @@ Page({
     this._hidden = true
     this._loadId = 0
     this._openingTool = null
+  },
+
+  onOrganizationPickerChange({ detail }) {
+    this.setData({ choosingOrganization: detail.open })
   },
 
   onUnload() {
@@ -232,7 +237,7 @@ Page({
     this._loadId = loadId
     const keep = canUseTools(current) && (current.organization?.id || '') === this.data.organizationId
       && current.role === this.data.role
-    syncTab(this, TOOLS_TAB_ID, current?.role || 'guest')
+    syncTab(this, TOOLS_TAB_ID, current?.role || 'guest', this.data.choosingOrganization)
     this.setData({
       error: '',
       ...(keep ? {} : { loading: true, organizationId: '', organizationName: '', role: 'guest', categories: [] }),
@@ -256,7 +261,7 @@ Page({
         role,
         ...(changed ? { categories: [], loading: true } : {}),
       })
-      syncTab(this, TOOLS_TAB_ID, role)
+      syncTab(this, TOOLS_TAB_ID, role, this.data.choosingOrganization)
 
       const { enabled, categories } = await request('listTools', {}, { toolIconPreviews: {} })
       if (this._loadId !== loadId) return

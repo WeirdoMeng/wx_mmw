@@ -4,6 +4,7 @@
   "enablePullDownRefresh": true,
   "usingComponents": {
     "mmw-calendar": "/components/mmw-calendar/index",
+    "homework-attachments": "/components/homework-attachments/index",
     "mmw-share-cover": "/components/mmw-share-cover/index"
   }
 }

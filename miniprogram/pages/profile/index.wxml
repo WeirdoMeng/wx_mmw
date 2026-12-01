@@ -1,8 +1,9 @@
 <view class="profile-page mmw-safe-bottom">
   <view class="profile-header profile-header--{{role}}" style="padding-top: {{topInset}}px">
     <view class="profile-toolbar" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
-      <view class="mmw-mark"><image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" /></view>
-      <text class="profile-brand">{{organizationName}}</text>
+      <mmw-organization-switch id="organization-switch" label="{{organizationName}}" variant="brand"
+        enabled="{{!!organizationId && !loading && !error}}" bind:availability="onOrganizationAvailability"
+        bind:openchange="onOrganizationPickerChange" />
     </view>
     <view class="profile-heading">
       <view class="profile-identity">
@@ -69,15 +70,14 @@
           <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
         </button>
       </block>
-    </view>
-    <view wx:if="{{!loading && !error && organizationsTotal > 1}}" class="profile-group profile-group--organizations">
-      <button class="profile-row profile-menu" bindtap="onChooseOrganization">
+      <button wx:if="{{canSwitchOrganization}}" class="profile-shortcut" bindtap="onChooseOrganization"
+        hover-class="profile-shortcut--pressed" aria-expanded="{{choosingOrganization}}">
         <view class="profile-menu-icon"><image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" /></view>
         <text class="profile-item-title">切换机构</text>
-        <image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
+        <view class="profile-shortcut-arrow"><image class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" /></view>
       </button>
     </view>
-    <view wx:elif="{{!loading && !error && organizationError}}" class="profile-message">
+    <view wx:if="{{!loading && !error && !canSwitchOrganization && organizationError}}" class="profile-message">
       <text>{{organizationError}}</text>
       <button class="mmw-button mmw-button--white" bindtap="onRetryOrganizations">重新加载机构</button>
     </view>
@@ -85,35 +85,3 @@
       placement="profile" blocked="{{choosingOrganization}}" />
   </view>
 </view>
-
-<mmw-popup-back open="{{!loading && !error && choosingOrganization}}" bind:dismiss="onCloseOrganizations">
-<view wx:if="{{!loading && !error && choosingOrganization}}" class="student-sheet-mask">
-  <view class="student-sheet" aria-role="dialog" aria-label="切换机构">
-    <view class="student-sheet-header">
-      <text>切换机构</text>
-      <button class="student-sheet-close" bindtap="onCloseOrganizations" disabled="{{switchingOrganization}}" aria-label="关闭">
-        <image src="/images/ui/close.png" mode="aspectFit" />
-      </button>
-    </view>
-    <scroll-view id="profile-organizations-scroll" class="student-sheet-scroll" style="height: {{organizations.length * 103 + (organizationsLoading || organizationError ? 144 : 84)}}rpx"
-      scroll-y enhanced show-scrollbar="{{false}}" lower-threshold="60" bindscrolltolower="onOrganizationsReachBottom">
-      <view class="student-sheet-content profile-org-list">
-        <button wx:for="{{organizations}}" wx:key="id" class="profile-row profile-menu {{item.id === organizationId ? 'profile-menu--current' : ''}}" data-id="{{item.id}}" bindtap="onSelectOrganization" disabled="{{switchingOrganization}}">
-          <text class="profile-item-title">{{item.name}}</text>
-          <text wx:if="{{item.id === organizationId}}" class="profile-value">当前机构</text>
-          <image wx:else class="profile-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
-        </button>
-        <text wx:if="{{switchingOrganization}}" class="profile-value" aria-live="polite">正在切换机构…</text>
-        <text wx:if="{{switchError}}" class="student-sheet-error" aria-live="polite">{{switchError}}</text>
-        <view wx:if="{{organizationsLoading || organizationError}}" class="profile-pagination">
-          <text wx:if="{{organizationError}}" class="profile-pagination-error" aria-live="polite">{{organizationError}}</text>
-          <button wx:if="{{organizationError}}" class="mmw-button mmw-button--white" bindtap="onRetryOrganizations"
-            disabled="{{organizationsLoading || switchingOrganization}}">重试加载</button>
-          <text wx:else class="profile-value" aria-live="polite">正在加载机构…</text>
-        </view>
-        <view wx:elif="{{organizationsHasMore}}" id="profile-organizations-pagination" style="height: 1px;" aria-hidden="true" />
-      </view>
-    </scroll-view>
-  </view>
-</view>
-</mmw-popup-back>

@@ -1,0 +1,54 @@
+<button wx:if="{{enabled && currentId && (total > 1 || listError)}}"
+  class="organization-trigger organization-trigger--{{variant}}"
+  hover-class="organization-trigger--pressed" disabled="{{busy}}" bindtap="openPicker"
+  aria-expanded="{{open}}" aria-label="{{'切换机构，当前为' + label}}">
+  <view wx:if="{{icon}}" class="organization-trigger-icon"><image src="{{icon}}" mode="aspectFit" aria-hidden="true" /></view>
+  <text class="organization-trigger-label">{{label}}</text>
+  <image class="organization-trigger-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
+</button>
+<view wx:elif="{{label}}" class="organization-trigger organization-trigger--{{variant}}">
+  <view wx:if="{{icon}}" class="organization-trigger-icon"><image src="{{icon}}" mode="aspectFit" aria-hidden="true" /></view>
+  <text class="organization-trigger-label">{{label}}</text>
+</view>
+
+<mmw-popup-back open="{{open}}" bind:dismiss="closePicker">
+  <view wx:if="{{open}}" class="organization-picker-mask" bindtap="closePicker">
+    <view class="organization-picker" aria-role="dialog" aria-label="切换机构" catchtap="stopTap">
+      <view class="organization-picker-header">
+        <text>切换机构</text>
+        <button class="organization-picker-close" bindtap="closePicker" disabled="{{switching}}" aria-label="关闭">
+          <image src="/images/ui/close.png" mode="aspectFit" aria-hidden="true" />
+        </button>
+      </view>
+      <scroll-view id="organization-picker-scroll" class="organization-picker-scroll"
+        style="height: calc({{items.length}} * max(52px, 104rpx) + {{items.length * 14 + (loading || listError || switching || switchError ? 175 : 43)}}rpx);"
+        scroll-y enhanced show-scrollbar="{{false}}" lower-threshold="60" bindscrolltolower="loadMore">
+        <view class="organization-picker-list">
+          <button wx:for="{{items}}" wx:key="id" data-id="{{item.id}}"
+            class="organization-option {{item.id === currentId ? 'organization-option--current' : ''}}"
+            hover-class="organization-option--pressed" bindtap="selectOrganization"
+            disabled="{{switching}}" aria-pressed="{{item.id === currentId}}"
+            aria-label="{{item.name + (item.id === currentId ? '，当前机构' : '')}}">
+            <view class="organization-option-icon" aria-hidden="true">
+              <image src="/images/ui/organization.png" mode="aspectFit" />
+            </view>
+            <text class="organization-option-name">{{item.name}}</text>
+            <view wx:if="{{item.id === currentId}}" class="organization-option-current" aria-hidden="true">
+              <image src="/images/ui/check.png" mode="aspectFit" />
+              <text>当前机构</text>
+            </view>
+            <image wx:else class="organization-option-arrow" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
+          </button>
+          <text wx:if="{{switching}}" class="organization-picker-status" aria-live="polite">正在切换机构…</text>
+          <text wx:if="{{switchError}}" class="organization-picker-error" aria-live="polite">{{switchError}}</text>
+          <block wx:if="{{listError}}">
+            <text class="organization-picker-error" aria-live="polite">{{listError}}</text>
+            <button class="organization-picker-retry" bindtap="retryOrganizations" disabled="{{switching}}">重试加载</button>
+          </block>
+          <text wx:elif="{{loading}}" class="organization-picker-status" aria-live="polite">正在加载机构…</text>
+          <view wx:elif="{{hasMore}}" id="organization-picker-pagination" style="height: 1px;" aria-hidden="true" />
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</mmw-popup-back>

@@ -36,6 +36,7 @@
   },
   "usingComponents": {
     "mmw-date-picker": "/components/mmw-date-picker/index",
+    "mmw-organization-switch": "/components/mmw-organization-switch/index",
     "mmw-popup-back": "/components/mmw-popup-back/index",
     "mmw-photos": "/components/mmw-photos/index",
     "page-banner-ad": "/components/page-banner-ad/index",

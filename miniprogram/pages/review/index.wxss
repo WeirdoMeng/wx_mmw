@@ -27,7 +27,6 @@
 }
 
 .review-title { font-size: max(22px, 44rpx); font-weight: 750; line-height: 1.2; }
-.review-organization { color: var(--muted); font-size: max(13px, 25rpx); }
 .review-count {
   flex: none;
   padding: 8rpx 14rpx;

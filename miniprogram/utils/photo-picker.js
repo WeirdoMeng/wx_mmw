@@ -67,5 +67,5 @@ async function choosePhotos(count) {
 
 module.exports = {
   MAX_PHOTOS, MAX_WORKSHEET_PAGES, CAMERA_RESULT, WORKSHEET_CAPTURE_ACCEPTED,
-  choosePhotos, chooseAlbum, openCamera, openWorksheetCapture,
+  choosePhotos, chooseAlbum, openCamera, openWorksheetCapture, pick,
 }

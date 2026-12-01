@@ -62,7 +62,6 @@ page {
   overflow-wrap: anywhere;
 }
 
-.fin-org image { flex: none; width: 16px; height: 16px; }
 .fin-tabs {
   display: flex;
   gap: 8px;

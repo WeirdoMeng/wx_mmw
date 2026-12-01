@@ -1,4 +1,3 @@
-@import "./fields.wxss";
 @import "./cards.wxss";
 
 .profile-page {
@@ -17,29 +16,6 @@
   gap: 12rpx;
   min-width: 0;
   padding-left: 6rpx;
-}
-
-.profile-toolbar .mmw-mark {
-  flex: 0 0 48rpx;
-  width: 48rpx;
-  height: 48rpx;
-  border-radius: 17rpx;
-  background: var(--tint);
-}
-
-.profile-toolbar image {
-  width: 26rpx;
-  height: 26rpx;
-}
-
-.profile-brand {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: max(13px, 26rpx);
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .profile-heading {
@@ -132,30 +108,6 @@
   padding: 25rpx 28rpx 28rpx;
 }
 
-.profile-group--organizations {
-  margin-top: 19rpx;
-}
-
-.profile-menu {
-  justify-content: flex-start;
-  gap: 17rpx;
-  min-height: max(44px, 98rpx);
-  border-radius: 0;
-}
-
 .profile-group + .profile-shortcuts {
   margin-top: 17rpx;
-}
-
-.profile-org-list .profile-menu {
-  min-height: 92rpx;
-  gap: 15rpx;
-  padding-inline: 14rpx;
-}
-
-.profile-org-list .profile-menu--current {
-  margin-top: 8rpx;
-  border-top: 0;
-  border-radius: 19rpx;
-  background: var(--tint);
 }

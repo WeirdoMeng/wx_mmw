@@ -35,6 +35,10 @@
       <button class="mmw-button mmw-button--primary contact-copy" bindtap="onCopyWechat">复制微信号</button>
     </view>
     <text wx:if="{{!qrImage && !wechatId}}" class="contact-note">微信联系方式暂未公布。</text>
+    <view wx:if="{{wechatId || (qrImage && !qrFailed)}}" class="contact-reporting">
+      <text class="contact-support-title" aria-role="heading">网络安全投诉与举报</text>
+      <text class="contact-support-description">通过上方微信渠道举报违规内容，或反馈个人信息与账号安全问题。请说明涉及的页面、发生时间和问题经过。</text>
+    </view>
   </view>
 
   <view class="contact-platforms">

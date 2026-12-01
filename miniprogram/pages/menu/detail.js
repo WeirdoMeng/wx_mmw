@@ -24,6 +24,8 @@ function shareSummary(rows) {
 
 Page({
   data: {
+    publicShare: false,
+    publicShareToken: '',
     singlePage: false,
     week: null,
     dishes: DISHES,
@@ -37,11 +39,16 @@ Page({
   },
 
   onLoad(query = {}) {
+    const enter = wx.getEnterOptionsSync?.() || wx.getLaunchOptionsSync?.()
+    const singlePage = Number(enter?.scene) === TIMELINE_SCENE
+    if (typeof query.share === 'string') {
+      if (!singlePage) wx.hideShareMenu?.({ menus: SHARE_MENUS })
+      this.setData({ publicShare: true, publicShareToken: query.share, singlePage })
+      return
+    }
     const week = describeWeek(query.weekStart || '')
     const org = query.org
     this._organizationId = typeof org === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(org) ? org : ''
-    const enter = wx.getEnterOptionsSync?.() || wx.getLaunchOptionsSync?.()
-    const singlePage = Number(enter?.scene) === TIMELINE_SCENE
     this._loadId = 0
     this._recordId = 0
     this.setData({ week: week?.start === query.weekStart ? week : null, singlePage, loading: !singlePage })
@@ -57,7 +64,12 @@ Page({
   },
 
   async onPullDownRefresh() {
-    try { await this.loadMenu() } finally { wx.stopPullDownRefresh() }
+    try {
+      if (this.data.publicShare) await this.selectComponent('#shared-record')?.loadRecord()
+      else await this.loadMenu()
+    } finally {
+      wx.stopPullDownRefresh()
+    }
   },
 
   clearMenu(changes = {}) {
@@ -75,7 +87,7 @@ Page({
   },
 
   async loadMenu() {
-    if (this.data.singlePage || this._disposed) return
+    if (this.data.singlePage || this.data.publicShare || this._disposed) return
     const id = ++this._loadId
     const current = () => !this._disposed && this._loadId === id
     const { week } = this.data
@@ -102,7 +114,7 @@ Page({
       }
 
       this._scope = app.getRequestScope()
-      const { menu } = await request('getWeeklyMenu', { weekStart: week.start })
+      const { menu } = await request('getWeeklyMenu', { weekStart: week.start, includeShare: true })
       if (!current()) return
       if (!this.sameScope()) {
         this.clearMenu({ loading: false, error: '当前机构已变更，请重新打开菜谱。' })
@@ -121,8 +133,9 @@ Page({
     this._cover = null
     const weekRows = presentRows(week, menu)
     const photos = menuImages(menu)
-    const shareRecord = menu ? {
+    const shareRecord = menu?.shareToken ? {
       key: String(++this._recordId),
+      token: menu.shareToken,
       title: `${TITLE} · ${week.label}`,
       summary: shareSummary(weekRows),
       images: photos,
@@ -140,7 +153,7 @@ Page({
     const id = this._loadId
     this._previewing = true
     try {
-      const { menu } = await request('getWeeklyMenu', { weekStart: week.start })
+      const { menu } = await request('getWeeklyMenu', { weekStart: week.start, includeShare: true })
       if (this._loadId !== id || !this.sameScope()) return
       const latest = menuImages(menu)
       const active = latest.find(photo => photo.id === key)
@@ -184,19 +197,19 @@ Page({
   },
 
   shareMenu(format) {
-    const { shareRecord, singlePage, week } = this.data
+    const { shareRecord, singlePage } = this.data
     const fallback = {
       ...shareCardFields({ title: TITLE }),
       ...(format === 'chat' ? { path: '/pages/index/index' } : { query: '' }),
     }
     if (!shareRecord || singlePage || !this.sameScope()) return fallback
-    const query = 'weekStart=' + encodeURIComponent(week.start) + '&org=' + encodeURIComponent(this._organizationId)
+    const query = 'share=' + encodeURIComponent(shareRecord.token)
     const options = cover => ({
       ...shareCardFields(shareRecord, cover?.[format], cover?.photo),
       ...(format === 'chat' ? { path: PAGE + '?' + query } : { query }),
     })
     const cover = this._cover?.key === shareRecord.key ? this._cover : null
-    if (cover) return options(cover)
+    if (cover || format === 'timeline') return options(cover)
     const promise = this.waitForCover().then(result =>
       this.sameScope() && this.data.shareRecord?.key === shareRecord.key ? options(result) : fallback)
     return { ...options(null), promise }

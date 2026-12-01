@@ -31,6 +31,8 @@ function postShareRecord(post, loadId) {
 
 Page({
   data: {
+    publicShare: false,
+    publicShareToken: '',
     singlePage: false,
     previewTitle: SHARE_TITLE,
     previewIcon: 'feed',
@@ -49,6 +51,11 @@ Page({
     const entry = wx.getEnterOptionsSync?.() || wx.getLaunchOptionsSync?.()
     // WeChat Moments uses a restricted single-page preview that has no login.
     const singlePage = Number(entry?.scene) === TIMELINE_SCENE
+    if (typeof options.share === 'string') {
+      if (!singlePage) setShareMenu(false)
+      this.setData({ publicShare: true, publicShareToken: options.share, singlePage })
+      return
+    }
     const type = options.type
     const previewIcon = type === 'meal' || type === 'daily' ? type : 'feed'
     this.setData({ singlePage, previewTitle: shareTitle(type), previewIcon, loading: !singlePage })
@@ -64,7 +71,7 @@ Page({
   },
 
   async loadPost() {
-    if (this.data.singlePage) return
+    if (this.data.singlePage || this.data.publicShare) return
     setShareMenu(false)
     const loadId = (this._loadId || 0) + 1
     this._loadId = loadId
@@ -90,7 +97,7 @@ Page({
           return
         }
       }
-      const { post } = await request('getPost', { id: this._id })
+      const { post } = await request('getPost', { id: this._id, includeShare: true })
       if (this._loadId !== loadId) return
       this._organizationId = session.organization.id
       const category = post.type === 'meal' ? '餐食' : '日常'
@@ -101,7 +108,7 @@ Page({
         shareRecord,
       })
       wx.setNavigationBarTitle({ title: category + '详情' })
-      setShareMenu(true)
+      setShareMenu(Boolean(post.shareToken))
     } catch (error) {
       if (this._loadId !== loadId) return
       const retryable = !['FORBIDDEN', 'NOT_BOUND', 'NOT_FOUND'].includes(error.code)
@@ -128,7 +135,7 @@ Page({
         } else if (tapIndex === 1) {
           wx.showModal({
             title: '删除动态',
-            content: '删除后，机构成员将无法查看这条动态和它的照片。',
+            content: '删除后，分享卡片会显示原内容已删除。',
             confirmText: '删除',
             confirmColor: '#953e3c',
             success: (result) => {
@@ -177,7 +184,7 @@ Page({
     this._previewing = true
     try {
       if (getApp().globalData.session?.organization?.id !== this._organizationId) return this.loadPost()
-      const { post } = await request('getPost', { id: this._id })
+      const { post } = await request('getPost', { id: this._id, includeShare: true })
       if (!this.data.post || this._loadId !== loadId) return
       const shareRecord = postShareRecord(post, loadId)
       const recoveredPhoto = this._shareCover && !this._shareCover.photo && post.images.some((image) => image.url)
@@ -245,7 +252,7 @@ Page({
   sharePost(format) {
     const query = this.shareQuery()
     const options = this.shareOptions(query, format)
-    if (!query || !this._finishShareCover) return options
+    if (format === 'timeline' || !query || !this._finishShareCover) return options
 
     const key = this.data.shareRecord?.key
     const pending = this._shareCoverReady
@@ -267,10 +274,9 @@ Page({
   shareQuery() {
     const { post, deleting } = this.data
     const organizationId = this._organizationId
-    if (!post || deleting || !organizationId) return ''
+    if (!post?.shareToken || deleting || !organizationId) return ''
     const session = getApp().globalData.session
     if (session?.organization?.id !== organizationId || !['parent', 'teacher'].includes(session.role)) return ''
-    return 'id=' + encodeURIComponent(post.id) + '&org=' + encodeURIComponent(organizationId)
-      + '&type=' + encodeURIComponent(post.type)
+    return 'share=' + encodeURIComponent(post.shareToken)
   },
 })

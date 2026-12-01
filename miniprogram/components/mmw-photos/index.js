@@ -5,10 +5,13 @@ Component({
     items: { type: Array, value: [], observer: 'updateTiles' },
     totalCount: { type: Number, value: 0 },
     editable: { type: Boolean, value: false },
+    addLabel: { type: String, value: '添加照片' },
+    addIcon: { type: String, value: '/images/ui/image-add.png' },
     limit: { type: Number, value: MAX_PHOTOS },
     disabled: { type: Boolean, value: false },
     retryable: { type: Boolean, value: false },
     passive: { type: Boolean, value: false },
+    mixedMedia: { type: Boolean, value: false },
     fullWidthSingle: { type: Boolean, value: false },
   },
 
@@ -19,7 +22,8 @@ Component({
       this.setData({
         tiles: items.map((photo, index) => ({
           key: photo.key || photo.id || String(index),
-          source: photo.localPath || photo.path || photo.url || '',
+          video: photo.kind === 'video',
+          source: photo.kind === 'video' ? (photo.posterPath || photo.posterUrl || '') : (photo.localPath || photo.path || photo.url || ''),
           failed: photo.failed === true,
         })),
       })

@@ -7,8 +7,8 @@
 
   <block wx:else>
     <view class="expense-org">
-      <image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" />
-      <text>{{organizationName}}</text>
+      <mmw-organization-switch id="organization-switch" label="{{organizationName}}" variant="compact"
+        enabled="{{authorized}}" busy="{{!!panel || saving || picking || exporting || confirming}}" />
     </view>
 
     <view class="expense-overview">

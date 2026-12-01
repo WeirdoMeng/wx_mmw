@@ -26,12 +26,6 @@
   font-weight: 650;
 }
 
-.dynamics-brand text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 .dynamics-heading {
   position: relative;
   display: flex;

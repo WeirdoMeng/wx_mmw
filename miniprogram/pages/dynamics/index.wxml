@@ -3,10 +3,8 @@
 <view class="dynamics-page mmw-safe-bottom">
   <view class="dynamics-header" style="padding-top: {{topInset}}px">
     <view class="dynamics-brand" style="height: {{menuHeight}}px; padding-right: {{menuWidth}}px">
-      <view class="mmw-mark" aria-hidden="true">
-        <image src="/images/ui/organization.png" mode="aspectFit" aria-hidden="true" />
-      </view>
-      <text>{{organizationName}}</text>
+      <mmw-organization-switch id="organization-switch" label="{{organizationName}}" variant="brand"
+        enabled="{{authorized && role !== 'guest'}}" busy="{{!!publishForm || publishing}}" />
     </view>
     <view class="dynamics-heading dynamics-heading--{{type}}">
       <view class="dynamics-leaf" aria-hidden="true" />

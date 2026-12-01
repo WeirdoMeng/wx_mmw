@@ -81,7 +81,7 @@ page {
   background: #f9ede8;
 }
 
-.expense-button image, .expense-org image { flex: 0 0 16px; width: 16px; height: 16px; }
+.expense-button image { flex: 0 0 16px; width: 16px; height: 16px; }
 .expense-button--primary image { filter: brightness(0) invert(1); }
 .expense-button text { min-width: 0; overflow-wrap: anywhere; }
 

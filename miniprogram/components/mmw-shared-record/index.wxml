@@ -1,0 +1,34 @@
+<import src="../../pages/menu/table.wxml" />
+
+<view class="shared-page" style="{{topInset ? 'padding-top:' + (topInset + 12) + 'px' : ''}}">
+  <view wx:if="{{loading || error}}" class="shared-card shared-state">
+    <text aria-live="polite">{{loading ? '正在加载分享内容…' : error}}</text>
+    <view wx:if="{{retryable}}" class="shared-actions">
+      <button class="shared-button" bindtap="loadRecord">重试</button>
+    </view>
+  </view>
+  <block wx:elif="{{record}}">
+    <view class="shared-heading">
+      <text class="shared-title" aria-role="heading">{{record.title}}</text>
+      <view class="shared-meta">
+        <text wx:if="{{record.studentName}}">{{record.studentName}}</text>
+        <text wx:if="{{dateText}}">{{dateText}}</text>
+        <text wx:if="{{record.status}}" class="shared-status shared-status--{{record.status}}">{{record.status === 'done' ? '已完成' : '未完成'}}</text>
+      </view>
+    </view>
+    <view wx:if="{{hasContent}}" class="shared-card shared-content">
+      <template wx:if="{{weekRows.length}}" is="weekTable" data="{{weekRows, dishes}}" />
+      <text wx:if="{{record.note}}" class="shared-note">{{record.note}}</text>
+      <view wx:if="{{photos.length}}" class="shared-section">
+        <text class="shared-section-title" aria-role="heading">{{record.type === 'feedback' ? '照片与视频 · ' + photos.length + ' 项' : '照片 · ' + photos.length + ' 张'}}</text>
+        <mmw-photos id="shared-photos" items="{{photos}}" full-width-single="{{record.type !== 'feedback'}}" disabled="{{openingAttachment}}" bind:preview="previewPhoto" />
+      </view>
+      <view wx:if="{{attachments.length}}" class="shared-section">
+        <homework-attachments id="shared-attachments" items="{{attachments}}" disabled="{{openingAttachment}}" bind:open="openAttachment" />
+      </view>
+    </view>
+  </block>
+  <view wx:if="{{!singlePage}}" class="shared-actions shared-home">
+    <button class="shared-button" bindtap="goHome">返回首页</button>
+  </view>
+</view>

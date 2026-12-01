@@ -2,8 +2,11 @@ const {request} = require('../../utils/api')
 const {fillShortList} = require('../../utils/list-pagination')
 const {syncTab, getNavigationInsets} = require('../../utils/navigation')
 const {shareCardFields} = require('../../utils/share-preview')
-const {MAX_PHOTOS, choosePhotos} = require('../../utils/photo-picker')
-const {prepareImages, appendPhotos} = require('../../utils/photo-draft')
+const {MAX_PHOTOS} = require('../../utils/photo-picker')
+const {
+  chooseHomeworkMedia, savedMedia, savedAttachments, appendHomeworkMedia, prepareHomeworkMedia, openHomeworkAttachment,
+} = require('../../utils/homework-media')
+const {previewDetailImages, previewDetailMedia, consumeDetailPreviewReturn} = require('../../utils/detail-photo-preview')
 const {formatGrade} = require('../profile/fields')
 const {todayKey, dateLabel, parseDate, calendarDays} = require('../../components/mmw-calendar/date')
 
@@ -26,19 +29,21 @@ function draftFrom(feedback) {
   return {
     status: feedback ? feedback.status : '',
     note: feedback ? feedback.note || '' : '',
-    photos: feedback ? (feedback.images || []).map((photo) => ({...photo, key: 'asset:' + photo.id})) : [],
+    media: savedMedia(feedback),
+    attachments: savedAttachments(feedback),
     dirty: false,
   }
 }
 
 function previewFrom(feedback) {
   if (!feedback) return null
-  const images = feedback.images || []
+  const media = savedMedia(feedback)
   return {
     status: feedback.status,
     note: feedback.note || '',
-    count: images.length,
-    photos: images.slice(0, 3),
+    count: media.length,
+    media: media.slice(0, 3),
+    attachmentCount: savedAttachments(feedback).length,
   }
 }
 
@@ -83,7 +88,8 @@ Page({
     shareRecord: null,
     editorStatus: '',
     editorNote: '',
-    editorPhotos: [],
+    editorMedia: [],
+    editorAttachments: [],
     maxPhotos: MAX_PHOTOS,
     saving: false,
     picking: false,
@@ -96,7 +102,8 @@ Page({
     studentListError: '',
     studentListHasMore: false,
     uploadNote: '',
-    uploadPhotos: [],
+    uploadMedia: [],
+    uploadAttachments: [],
     uploadError: '',
     submitting: false,
   },
@@ -116,7 +123,7 @@ Page({
   onShow() {
     const session = getApp().globalData.session
     syncTab(this, 0, session?.organization ? session.role : 'guest', Boolean(this.data.sheet))
-    if (this.data.sheet || this.data.picking || this.data.saving) {
+    if (consumeDetailPreviewReturn(this) || this.data.sheet || this.data.picking || this.data.saving || this._openingAttachment) {
       return
     }
     return this.loadSession()
@@ -169,8 +176,8 @@ Page({
         this._uploadScope = null
         this._uploadAttempt = null
         this.setData({
-          student: null, students: [], filteredStudents: [], sheet: '', uploadNote: '', uploadPhotos: [], uploadError: '',
-          editorStatus: '', editorNote: '', editorPhotos: [],
+          student: null, students: [], filteredStudents: [], sheet: '', uploadNote: '', uploadMedia: [], uploadAttachments: [], uploadError: '',
+          editorStatus: '', editorNote: '', editorMedia: [], editorAttachments: [],
           sessionLoading: true, dayError: '', feedbackPreview: null, hasSavedFeedback: false, shareRecord: null,
         })
       } else if (childChanged) {
@@ -236,19 +243,20 @@ Page({
     this.setData({
       editorStatus: draft.status,
       editorNote: draft.note,
-      editorPhotos: draft.photos,
+      editorMedia: draft.media,
+      editorAttachments: draft.attachments,
     })
   },
 
   rememberSavedFeedback(scope, feedback) {
-    const signature = JSON.stringify([scope, feedback?.status, feedback?.note, feedback?.images])
+    const signature = JSON.stringify([scope, feedback?.status, feedback?.note, feedback?.media, feedback?.images, feedback?.attachments, feedback?.shareToken])
     if (signature === this._feedbackSignature) return
     this._feedbackSignature = signature
     this.finishShareCover(null)
     this._shareScope = null
     this._shareCover = null
     let shareRecord = null
-    if (this.data.staff && feedback) {
+    if (this.data.staff && feedback?.shareToken) {
       const date = dateLabel(scope.date).split(' · ')[0]
       const status = feedback.status === 'done' ? '已完成' : '未完成'
       const summary = (feedback.note || '').replace(/\s+/g, ' ').trim()
@@ -256,6 +264,7 @@ Page({
       this._shareScope = scope
       shareRecord = {
         key,
+        token: feedback.shareToken,
         title: `${this.data.student.name} · ${date} · 作业${status}`,
         summary,
         images: feedback.images || [],
@@ -305,7 +314,9 @@ Page({
     if (this.data.staff && !keepDay) this.showDraft(existingDraft || draftFrom(null))
 
     try {
-      const day = await request('getDay', {studentId: scope.studentId, date: scope.date, section: 'summary'}, {feedbackPhotosOnly: true})
+      const day = await request('getDay', {
+        studentId: scope.studentId, date: scope.date, section: 'summary', includeShare: this.data.staff,
+      }, {feedbackPhotosOnly: true})
       if (!this.isCurrent(scope) || sequence !== this._daySequence) return
       const draftKey = this.draftKey(scope)
       if (this.data.staff) {
@@ -484,7 +495,7 @@ Page({
     this._uploadScope = this.dayScope()
     this._uploadAttempt = null
     this.setTabHidden(true)
-    this.setData({sheet: 'upload', uploadNote: '', uploadPhotos: [], uploadError: ''})
+    this.setData({sheet: 'upload', uploadNote: '', uploadMedia: [], uploadAttachments: [], uploadError: ''})
   },
 
   preventBubble() {},
@@ -526,53 +537,90 @@ Page({
     }
   },
 
-  async addPhotos(event) {
+  async addHomeworkMedia(event) {
     const kind = event.currentTarget.dataset.kind
     const upload = kind === 'upload'
     if (this.data.picking || this.data.submitting || this.data.saving) return
     if (upload ? this.data.sheet !== 'upload' : !this.data.staff || this.data.dayLoading || Boolean(this.data.dayError)) return
-    const photos = upload ? this.data.uploadPhotos : this.data.editorPhotos
-    const remaining = MAX_PHOTOS - photos.length
+    const current = upload
+      ? {media: this.data.uploadMedia, attachments: this.data.uploadAttachments}
+      : {media: this.data.editorMedia, attachments: this.data.editorAttachments}
+    const remaining = MAX_PHOTOS - current.media.length - current.attachments.length
     if (remaining <= 0) {
-      wx.showToast({title: '最多可添加 ' + MAX_PHOTOS + ' 张照片', icon: 'none'})
+      wx.showToast({title: '最多可添加 ' + MAX_PHOTOS + ' 项附件', icon: 'none'})
       return
     }
 
     const scope = this.dayScope()
     this.setData({picking: true})
     try {
-      const paths = await choosePhotos(remaining)
-      if (!paths.length || !scope || !this.isCurrent(scope)) return
-      const selected = paths.map((localPath) => ({localPath, key: 'file:' + localPath}))
+      const selected = await chooseHomeworkMedia(remaining)
+      if (!scope || !this.isCurrent(scope)) return
+      if (selected.hint) wx.showToast({title: selected.hint, icon: 'none'})
+      if (!selected.media.length && !selected.attachments.length) return
+      const updated = appendHomeworkMedia(current, selected)
       if (upload) {
-        this.setData({uploadPhotos: appendPhotos(photos, selected), uploadError: ''})
+        this.setData({uploadMedia: updated.media, uploadAttachments: updated.attachments, uploadError: ''})
       } else {
-        this.replaceDraft({photos: appendPhotos(photos, selected)})
+        this.replaceDraft(updated)
       }
     } catch (error) {
-      if (!this._disposed) wx.showToast({title: message(error, '无法选择照片，请重试'), icon: 'none'})
+      if (!this._disposed) wx.showToast({title: message(error, '无法选择附件，请重试'), icon: 'none'})
     } finally {
       if (!this._disposed) this.setData({picking: false})
     }
   },
 
-  removePhoto(event) {
+  removeMedia(event) {
     if (this.data.saving || this.data.submitting || this.data.picking) return
     const {kind} = event.currentTarget.dataset
     const {index, key} = event.detail
     const upload = kind === 'upload'
-    const photos = (upload ? this.data.uploadPhotos : this.data.editorPhotos).slice()
-    if (photos[index]?.key !== key) return
-    photos.splice(index, 1)
-    if (upload) this.setData({uploadPhotos: photos, uploadError: ''})
-    else this.replaceDraft({photos})
+    const media = (upload ? this.data.uploadMedia : this.data.editorMedia).slice()
+    if (media[index]?.key !== key) return
+    media.splice(index, 1)
+    if (upload) this.setData({uploadMedia: media, uploadError: ''})
+    else this.replaceDraft({media})
   },
 
-  async previewPhoto(event) {
+  removeHomeworkAttachment(event) {
+    if (this.data.saving || this.data.submitting || this.data.picking) return
+    const upload = event.currentTarget.dataset.kind === 'upload'
+    const items = upload ? this.data.uploadAttachments : this.data.editorAttachments
+    const attachments = items.filter(item => item.key !== event.detail.key)
+    if (attachments.length === items.length) return
+    if (upload) this.setData({uploadAttachments: attachments, uploadError: ''})
+    else this.replaceDraft({attachments})
+  },
+
+  async openDraftAttachment(event) {
+    if (this._openingAttachment) return
+    const upload = event.currentTarget.dataset.kind === 'upload'
+    const items = upload ? this.data.uploadAttachments : this.data.editorAttachments
+    let item = items.find(attachment => attachment.key === event.detail.key)
+    const scope = this.dayScope()
+    const isCurrent = () => scope && this.isCurrent(scope)
+    if (!item || !isCurrent()) return
+    this._openingAttachment = true
+    try {
+      if (!item.localPath) {
+        const {feedback} = await request('getDay', {studentId: scope.studentId, date: scope.date, section: 'feedback'}, {skipLocalPhotos: true})
+        item = feedback?.attachments?.find(attachment => attachment.id === item.id)
+        if (!item) throw new Error('附件已更新，请重新打开作业记录。')
+      }
+      await openHomeworkAttachment(item, isCurrent)
+    } catch (error) {
+      if (isCurrent()) wx.showToast({title: message(error, '附件打开失败，请重试'), icon: 'none'})
+    } finally {
+      this._openingAttachment = false
+    }
+  },
+
+  async previewMedia(event) {
     const {kind} = event.currentTarget.dataset
     const {index, key} = event.detail
-    let photos = kind === 'upload' ? this.data.uploadPhotos : this.data.editorPhotos
-    let selected = photos[index]
+    let media = kind === 'upload' ? this.data.uploadMedia : this.data.editorMedia
+    let selected = media[index]
     if (!selected || selected.key !== key || this._previewingPhoto) return
     const scope = this.dayScope()
     if (!scope || !this.isCurrent(scope)) return
@@ -584,27 +632,31 @@ Page({
         const draftKey = this.draftKey(scope)
         const draft = this._drafts.get(draftKey)
         if (!draft) return
-        const refreshed = new Map((feedback?.images || []).map((photo) => [photo.id, photo]))
-        photos = draft.photos.map((photo) => {
+        const refreshed = new Map(savedMedia(feedback).map(item => [item.id, item]))
+        media = draft.media.map((photo) => {
           const latest = !photo.localPath && refreshed.get(photo.id)
-          return latest ? {...photo, ...latest, failed: latest.failed === true} : photo
+          return latest ? {...photo, ...latest, key: photo.key, failed: latest.failed === true} : photo
         })
-        const updated = {...draft, photos}
+        const updated = {...draft, media}
         this._drafts.set(draftKey, updated)
         this.showDraft(updated)
-        selected = photos.find((photo) => photo.key === key)
+        selected = media.find((photo) => photo.key === key)
       }
-      const urls = photos.map((photo) => photo.localPath || photo.url).filter(Boolean)
+      if (selected?.kind === 'video') {
+        await openHomeworkAttachment(selected, () => this.isCurrent(scope), options => previewDetailMedia(this, options))
+        return
+      }
+      const urls = media.filter(photo => !photo.kind).map((photo) => photo.localPath || photo.url).filter(Boolean)
       const current = selected?.localPath || selected?.url
       if (!current) throw new Error('照片暂时无法加载')
-      wx.previewImage({
+      previewDetailImages(this, {
         urls, current,
         fail: () => {
           if (this.isCurrent(scope)) wx.showToast({title: '照片预览失败，请重试', icon: 'none'})
         },
       })
     } catch (error) {
-      if (this.isCurrent(scope)) wx.showToast({title: message(error, '照片加载失败，请重试'), icon: 'none'})
+      if (this.isCurrent(scope)) wx.showToast({title: message(error, '附件加载失败，请重试'), icon: 'none'})
     } finally {
       this._previewingPhoto = false
     }
@@ -614,26 +666,29 @@ Page({
     const scope = this._uploadScope
     if (this.data.staff || this.data.sheet !== 'upload' || this.data.submitting || this.data.picking || !scope || !this.isCurrent(scope)) return
     const note = this.data.uploadNote.trim()
-    if (!note && !this.data.uploadPhotos.length) {
-      this.setData({uploadError: '请填写作业说明或选择照片。'})
+    if (!note && !this.data.uploadMedia.length && !this.data.uploadAttachments.length) {
+      this.setData({uploadError: '请填写作业说明或添加附件。'})
       return
     }
 
     this.setData({submitting: true, uploadError: ''})
     try {
-      const photos = await prepareImages(this.data.uploadPhotos, () => this.isCurrent(scope), (uploaded) => {
-        if (!this._disposed) this.setData({uploadPhotos: uploaded})
+      const ready = await prepareHomeworkMedia({
+        media: this.data.uploadMedia, attachments: this.data.uploadAttachments,
+      }, () => this.isCurrent(scope), (uploaded) => {
+        if (this.isCurrent(scope)) this.setData({uploadMedia: uploaded.media, uploadAttachments: uploaded.attachments})
       })
-      if (!photos || !this.isCurrent(scope)) return
-      const assetIds = photos.map((photo) => photo.id)
-      const fingerprint = JSON.stringify([scope.studentId, scope.date, note, assetIds])
+      if (!ready || !this.isCurrent(scope)) return
+      const mediaIds = ready.media.map(item => item.id)
+      const attachmentIds = ready.attachments.map(item => item.id)
+      const fingerprint = JSON.stringify([scope.studentId, scope.date, note, mediaIds, attachmentIds])
       const previous = this._uploadAttempt
       const requestId = previous && previous.fingerprint === fingerprint ? previous.requestId : makeRequestId()
       this._uploadAttempt = {fingerprint, requestId}
-      await request('addAssignment', {studentId: scope.studentId, date: scope.date, note, assetIds, requestId})
+      await request('addAssignment', {studentId: scope.studentId, date: scope.date, note, mediaIds, attachmentIds, requestId})
       if (this._disposed) return
       if (this.isCurrent(scope)) this.markDate(scope.date)
-      this.setData({sheet: '', uploadError: '', uploadPhotos: [], uploadNote: ''})
+      this.setData({sheet: '', uploadError: '', uploadMedia: [], uploadAttachments: [], uploadNote: ''})
       this.setTabHidden(false)
       wx.showToast({title: '作业上传成功', icon: 'success'})
       if (this.isCurrent(scope)) await this.loadDay()
@@ -656,22 +711,24 @@ Page({
 
     this.setData({saving: true})
     try {
-      const photos = await prepareImages(draft.photos, () => this.isCurrent(scope), (uploaded) => {
+      const ready = await prepareHomeworkMedia(draft, () => this.isCurrent(scope), (uploaded) => {
         if (this._disposed) return
-        const partlyUploaded = {...draft, photos: uploaded, dirty: true}
+        const partlyUploaded = {...draft, ...uploaded, dirty: true}
         this._drafts.set(key, partlyUploaded)
         if (this.isCurrent(scope)) this.showDraft(partlyUploaded)
       })
-      if (!photos || !this.isCurrent(scope)) return
-      const withUploads = {...draft, photos, dirty: true}
+      if (!ready || !this.isCurrent(scope)) return
+      const withUploads = {...draft, ...ready, dirty: true}
       this._drafts.set(key, withUploads)
       const note = withUploads.note.trim()
-      await request('saveFeedback', {
+      const saved = await request('saveFeedback', {
         studentId: scope.studentId,
         date: scope.date,
         status: withUploads.status,
         note,
-        assetIds: photos.map((photo) => photo.id),
+        mediaIds: ready.media.map(item => item.id),
+        attachmentIds: ready.attachments.map(item => item.id),
+        includeShare: true,
       })
       if (this._disposed) return
       this._drafts.set(key, {...withUploads, dirty: false})
@@ -679,7 +736,10 @@ Page({
         this.rememberSavedFeedback(scope, {
           status: withUploads.status,
           note,
-          images: photos.map(photo => ({id: photo.id, url: photo.localPath || photo.url || ''})),
+          media: ready.media,
+          images: ready.media.filter(item => !item.kind).map(photo => ({id: photo.id, url: photo.localPath || photo.url || ''})),
+          attachments: ready.attachments,
+          shareToken: saved.shareToken,
         })
         this.markDate(scope.date, true)
       }
@@ -718,7 +778,7 @@ Page({
       const cover = this._shareCover?.key === shareRecord.key ? this._shareCover : null
       const shareCard = result => ({
         ...shareCardFields(shareRecord, result?.chat, result?.photo),
-        path: detailPath('feedback', scope),
+        path: '/pages/work/index?share=' + encodeURIComponent(shareRecord.token),
       })
       if (cover) return shareCard(cover)
       const promise = this.waitForShareCover().then(result =>

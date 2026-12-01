@@ -1,0 +1,20 @@
+<view wx:if="{{rows.length}}" class="attachment-list">
+  <text class="attachment-heading" aria-role="heading">文件</text>
+  <view wx:for="{{rows}}" wx:key="key" class="attachment-row">
+    <button class="attachment-open" disabled="{{disabled}}" data-key="{{item.key}}" bindtap="open"
+      aria-label="{{'打开文档 ' + item.name}}">
+      <view class="attachment-icon" aria-hidden="true">
+        <image src="/images/ui/document.png" mode="aspectFit" />
+      </view>
+      <view class="attachment-text">
+        <text class="attachment-name">{{item.name}}</text>
+        <text class="attachment-meta">{{item.meta}}</text>
+      </view>
+      <image class="attachment-next" src="/images/ui/next.png" mode="aspectFit" aria-hidden="true" />
+    </button>
+    <button wx:if="{{editable}}" class="attachment-remove" disabled="{{disabled}}" data-key="{{item.key}}" bindtap="remove"
+      aria-label="{{'移除 ' + item.name}}">
+      <image src="/images/ui/close.png" mode="aspectFit" aria-hidden="true" />
+    </button>
+  </view>
+</view>

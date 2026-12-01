@@ -1,4 +1,5 @@
-<view wx:if="{{singlePage}}" class="post-public">
+<mmw-shared-record wx:if="{{publicShare}}" id="shared-record" token="{{publicShareToken}}" single-page="{{singlePage}}" />
+<view wx:elif="{{singlePage}}" class="post-public">
   <view class="public-card mmw-surface">
     <view class="public-mark" aria-hidden="true"><image src="/images/ui/{{previewIcon}}.png" mode="aspectFit" /></view>
     <text class="public-title" aria-role="heading">{{previewTitle}}</text>
@@ -17,7 +18,7 @@
         <text>{{post.date}}</text>
       </view>
       <view class="post-actions">
-        <button class="post-more" open-type="share" disabled="{{deleting}}" aria-label="分享到微信聊天">
+        <button wx:if="{{post.shareToken}}" class="post-more" open-type="share" disabled="{{deleting}}" aria-label="分享到微信聊天">
           <image src="/images/ui/share.png" mode="aspectFit" aria-hidden="true" />
           <text>分享</text>
         </button>

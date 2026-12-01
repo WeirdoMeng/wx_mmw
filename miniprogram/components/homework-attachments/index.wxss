@@ -1,0 +1,52 @@
+.attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+.attachment-heading { color: var(--ink); font-size: max(14px, 28rpx); font-weight: 700; }
+.attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8rpx;
+  border: 1px solid var(--line);
+  border-radius: 20rpx;
+  background: var(--field);
+  color: var(--ink);
+}
+.attachment-open, .attachment-remove {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  min-height: 48px;
+  margin: 0;
+  border: 0;
+  border-radius: 20rpx;
+  background: transparent;
+  color: inherit;
+  line-height: 1.3;
+}
+.attachment-open::after, .attachment-remove::after { border: 0; }
+.attachment-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10rpx 12rpx 10rpx 16rpx;
+  text-align: left;
+}
+.attachment-remove { flex: 0 0 48px; padding: 0; justify-content: center; }
+.attachment-icon {
+  display: flex;
+  flex: 0 0 58rpx;
+  height: 58rpx;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14rpx;
+  background: var(--tint);
+}
+.attachment-icon image, .attachment-remove image { width: 31rpx; height: 31rpx; }
+.attachment-text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 3rpx; }
+.attachment-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: max(14px, 27rpx); font-weight: 650; }
+.attachment-meta { color: var(--muted); font-size: max(12px, 23rpx); }
+.attachment-next { flex: 0 0 24rpx; width: 24rpx; height: 24rpx; }
+.attachment-open[disabled], .attachment-remove[disabled] { opacity: .6; background: transparent; }
