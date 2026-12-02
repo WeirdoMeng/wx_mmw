@@ -1,5 +1,5 @@
 const {pick, chooseAlbum, openCamera, MAX_PHOTOS} = require('./photo-picker')
-const {uploadImages, uploadHomeworkAttachment, downloadHomeworkAttachment, usesLocalApi} = require('./api')
+const {uploadImages, uploadHomeworkAttachment, downloadHomeworkAttachment} = require('./api')
 
 const videoTypes = new Set(['mp4', 'mov', 'm4v', '3gp', 'webm'])
 const imageTypes = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif', 'bmp'])
@@ -111,16 +111,10 @@ async function prepareHomeworkMedia({media, attachments}, isCurrent, onUploaded)
   return result
 }
 
-async function openHomeworkAttachment(item, isCurrent, previewVideo = options => pick('previewMedia', options)) {
+async function openHomeworkAttachment(item, isCurrent) {
   if (!item || !isCurrent()) return
   const name = item.name
   const fileType = extension(name)
-  if (item.kind === 'video') {
-    if (typeof wx.previewMedia !== 'function') throw new Error('当前微信版本无法播放视频，请更新微信。')
-    const url = item.localPath || (usesLocalApi() ? await downloadForPreview(item.url) : item.url)
-    if (isCurrent()) return previewVideo({sources: [{url, type: 'video', poster: item.posterPath || item.posterUrl || ''}]})
-    return
-  }
   const filePath = item.localPath || await downloadForPreview(item.url)
   if (!isCurrent()) return
   if (item.kind === 'file' && inAppDocumentTypes.has(fileType) && typeof wx.openDocument === 'function') {

@@ -1,0 +1,38 @@
+<view class="preview-page">
+  <view class="preview-header" style="padding-top: {{topInset}}px; padding-right: {{menuWidth}}px;">
+    <button class="preview-control" bindtap="close" aria-label="关闭附件预览">
+      <image src="/images/ui/close.png" mode="aspectFit" />
+    </button>
+    <text wx:if="{{items.length}}" class="preview-position" aria-live="polite">{{current + 1}} / {{items.length}}</text>
+  </view>
+
+  <swiper wx:if="{{items.length}}" class="preview-gallery" current="{{current}}" disable-touch="{{zoomed}}"
+    bindchange="changeSlide" aria-label="作业照片与视频">
+    <swiper-item wx:for="{{items}}" wx:key="key" class="preview-slide">
+      <block wx:if="{{item.video}}">
+        <view class="preview-video-area">
+          <video wx:if="{{index === current && videoSrc}}" id="homework-video" class="preview-video" src="{{videoSrc}}"
+            autoplay controls object-fit="contain" enable-progress-gesture="{{false}}" show-fullscreen-btn="{{false}}"
+            data-source="{{videoSrc}}" bindloadedmetadata="videoReady" bindtimeupdate="videoReady" binderror="videoError"
+            bindplay="playbackChanged" bindpause="playbackChanged" bindended="playbackChanged" aria-label="作业视频" />
+          <image wx:elif="{{item.poster}}" class="preview-poster" src="{{item.poster}}" mode="aspectFit" aria-hidden="true" />
+          <view wx:if="{{index === current}}" class="preview-video-touch" data-index="{{index}}"
+            bindtap="toggleVideo" bindlongpress="openVideoActions" aria-role="button" aria-label="作业视频，点按播放或暂停，长按保存或转发" />
+        </view>
+      </block>
+      <movable-area wx:elif="{{index === current && item.src && !message}}" class="preview-image-area" scale-area>
+        <movable-view class="preview-image-area" direction="{{zoomed ? 'all' : 'none'}}" scale scale-min="1" scale-max="3"
+          bindscale="changeZoom">
+          <image class="preview-image" src="{{item.src}}" mode="aspectFit" show-menu-by-longpress
+            data-index="{{index}}" binderror="imageError" aria-label="作业照片" />
+        </movable-view>
+      </movable-area>
+      <image wx:elif="{{index !== current && index >= current - 1 && index <= current + 1 && item.src}}" class="preview-image" src="{{item.src}}" mode="aspectFit" aria-hidden="true" />
+    </swiper-item>
+  </swiper>
+
+  <view wx:if="{{message}}" class="preview-message" aria-live="polite">
+    <text>{{message}}</text>
+    <button wx:if="{{!loading && items.length}}" class="preview-retry" bindtap="retry">重试</button>
+  </view>
+</view>

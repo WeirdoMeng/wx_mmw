@@ -1,6 +1,7 @@
 const { readRecordShare } = require('../../utils/api')
 const { getNavigationInsets } = require('../../utils/navigation')
 const { savedMedia, savedAttachments, openHomeworkAttachment } = require('../../utils/homework-media')
+const { openHomeworkGallery } = require('../../utils/homework-gallery')
 const { dateLabel } = require('../mmw-calendar/date')
 const { DISHES, describeWeek, menuDays } = require('../../pages/menu/week')
 
@@ -79,18 +80,18 @@ Component({
       }
     },
 
-    async previewPhoto({ detail: { index } }) {
+    async previewPhoto({ detail: { index, key } }) {
       const { photos } = this.data
       const item = photos[index]
-      if (item?.kind === 'video') {
+      if (this.data.record?.type === 'feedback') {
         if (this.data.openingAttachment) return
         const id = this._request
         const isCurrent = () => this._request === id
         this.setData({openingAttachment: true})
         try {
-          await openHomeworkAttachment(item, isCurrent)
+          await openHomeworkGallery(null, photos, key || item?.key, {isCurrent})
         } catch (error) {
-          if (isCurrent()) this.showOpenError(error.message || '视频播放失败，请重试。')
+          if (isCurrent()) this.showOpenError(error.message || '附件打开失败，请重试。')
         } finally {
           if (isCurrent()) this.setData({openingAttachment: false})
         }

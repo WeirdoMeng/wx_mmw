@@ -39,7 +39,7 @@
             <view class="work-section-head">
               <text class="work-heading">照片与视频</text><text class="work-meta">{{feedback.media.length}} 项</text>
             </view>
-            <mmw-photos items="{{feedback.media}}" retryable disabled="{{previewing}}" bind:preview="previewPhoto" />
+            <mmw-photos items="{{feedback.media}}" retryable disabled="{{previewing}}" bind:preview="previewMedia" />
           </view>
           <homework-attachments items="{{feedback.attachments}}" disabled="{{previewing}}" bind:open="openAttachment" />
         </view>
@@ -92,7 +92,7 @@
                 <text class="work-heading">照片与视频</text><text class="work-meta">{{assignment.media.length}} 项</text>
               </view>
               <mmw-photos items="{{assignment.media}}" retryable disabled="{{previewing}}" data-assignment="{{assignmentIndex}}"
-                bind:preview="previewPhoto" />
+                bind:preview="previewMedia" />
             </view>
             <homework-attachments items="{{assignment.attachments}}" disabled="{{previewing}}"
               data-assignment-id="{{assignment.id}}" bind:open="openAttachment" />

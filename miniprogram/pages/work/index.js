@@ -6,7 +6,8 @@ const {MAX_PHOTOS} = require('../../utils/photo-picker')
 const {
   chooseHomeworkMedia, savedMedia, savedAttachments, appendHomeworkMedia, prepareHomeworkMedia, openHomeworkAttachment,
 } = require('../../utils/homework-media')
-const {previewDetailImages, previewDetailMedia, consumeDetailPreviewReturn} = require('../../utils/detail-photo-preview')
+const {consumeDetailPreviewReturn} = require('../../utils/detail-photo-preview')
+const {openHomeworkGallery} = require('../../utils/homework-gallery')
 
 const NO_ACCESS = '当前账号没有这条作业记录的查看权限。'
 const OTHER_ORGANIZATION = '当前机构已变更，请重新打开此记录。'
@@ -281,22 +282,14 @@ Page({
 
   async previewAssignmentDraft(event) {
     const draft = this.data.editing
-    const selected = draft?.media[event.detail.index]
-    if (!selected || selected.key !== event.detail.key || this.data.previewing) return
+    const {index, key} = event.detail
+    if (!draft || draft.media[index]?.key !== key || this.data.previewing) return
     const isCurrent = () => this.canChangeAssignment() && this.data.editing?.id === draft.id
+    if (!isCurrent()) return
     this.setData({previewing: true})
     try {
-      if (selected.kind === 'video') {
-        const item = selected.localPath || selected.key.startsWith('local:') ? selected
-          : (await this.fetchLatestRecord(draft.id, {skipLocalPhotos: true}))?.attachments.find(item => item.id === selected.id)
-        if (!item) throw new Error('视频已更新，请重新打开作业记录。')
-        await openHomeworkAttachment(item, isCurrent, options => previewDetailMedia(this, options))
-      } else {
-        const current = selected.localPath || selected.url
-        if (current && isCurrent()) previewDetailImages(this, {
-          current, urls: draft.media.filter(item => !item.kind).map(item => item.localPath || item.url).filter(Boolean),
-        })
-      }
+      const refresh = async id => savedMedia(await this.fetchLatestRecord(draft.id)).find(item => item.id === id)
+      await openHomeworkGallery(this, draft.media, key, {isCurrent, refresh})
     } catch (error) {
       if (isCurrent()) wx.showToast({title: error.message || '附件打开失败，请重试', icon: 'none'})
     } finally {
@@ -373,8 +366,8 @@ Page({
     const entry = feedback
       ? this.data.feedback
       : this.data.assignments[Number(assignment)]
-    const photo = entry?.media?.[index]
-    return {entry, photo: photo?.key === key ? photo : null}
+    const item = entry?.media?.[index]
+    return {entry, item: item?.key === key ? item : null}
   },
 
   async fetchLatestRecord(assignmentId, {skipLocalPhotos = false} = {}) {
@@ -415,10 +408,10 @@ Page({
     }
   },
 
-  async previewPhoto(event) {
+  async previewMedia(event) {
     if (this.data.previewing || this.data.loading || !this._studentId) return
-    const {entry, photo} = this.mediaFrom(event)
-    if (!photo) return
+    const {entry, item} = this.mediaFrom(event)
+    if (!item) return
 
     const sequence = this._sequence
     const stale = () => this._disposed || sequence !== this._sequence
@@ -436,22 +429,10 @@ Page({
       if (feedback) this.setData({feedback: record})
       else if (record) this.setData({assignments: this.data.assignments.map(assignment => assignment.id === record.id ? record : assignment)})
       const media = record?.media || []
-      const selected = media.find(item => item.id === photo.id)
-      if (selected?.kind === 'video') {
-        await openHomeworkAttachment(selected, () => !stale(), options => previewDetailMedia(this, options))
-        return
-      }
-      if (!selected || !selected.url) {
-        wx.showToast({title: selected ? '照片暂不可用，请重试' : '照片已更新，请重新选择', icon: 'none'})
-        return
-      }
-      previewDetailImages(this, {
-        current: selected.url,
-        urls: media.filter(item => !item.kind).map(item => item.url).filter(Boolean),
-        fail: () => {
-          if (!stale()) wx.showToast({title: '照片预览失败，请重试', icon: 'none'})
-        },
-      })
+      const isCurrent = () => !stale()
+        && getApp().globalData.session?.organization?.id === this._organizationId
+      const refresh = async id => savedMedia(await this.fetchLatestRecord(entry.id)).find(item => item.id === id)
+      if (isCurrent()) await openHomeworkGallery(this, media, item.key, {isCurrent, refresh})
     } catch (error) {
       if (stale()) return
       if (accessDenied(error) || error.code === 'ORG_CHANGED') {

@@ -6,7 +6,8 @@ const {MAX_PHOTOS} = require('../../utils/photo-picker')
 const {
   chooseHomeworkMedia, savedMedia, savedAttachments, appendHomeworkMedia, prepareHomeworkMedia, openHomeworkAttachment,
 } = require('../../utils/homework-media')
-const {previewDetailImages, previewDetailMedia, consumeDetailPreviewReturn} = require('../../utils/detail-photo-preview')
+const {consumeDetailPreviewReturn} = require('../../utils/detail-photo-preview')
+const {openHomeworkGallery} = require('../../utils/homework-gallery')
 const {formatGrade} = require('../profile/fields')
 const {todayKey, dateLabel, parseDate, calendarDays} = require('../../components/mmw-calendar/date')
 
@@ -617,48 +618,40 @@ Page({
   },
 
   async previewMedia(event) {
-    const {kind} = event.currentTarget.dataset
+    const upload = event.currentTarget.dataset.kind === 'upload'
     const {index, key} = event.detail
-    let media = kind === 'upload' ? this.data.uploadMedia : this.data.editorMedia
-    let selected = media[index]
-    if (!selected || selected.key !== key || this._previewingPhoto) return
+    let media = upload ? this.data.uploadMedia : this.data.editorMedia
+    if (media[index]?.key !== key || this._openingMediaPreview) return
     const scope = this.dayScope()
-    if (!scope || !this.isCurrent(scope)) return
-    this._previewingPhoto = true
+    const isCurrent = () => scope && this.isCurrent(scope)
+    if (!isCurrent()) return
+    const freshMedia = async () => {
+      const {feedback} = await request('getDay', {studentId: scope.studentId, date: scope.date, section: 'feedback'}, {feedbackPhotosOnly: true})
+      return savedMedia(feedback)
+    }
+
+    this._openingMediaPreview = true
     try {
-      if (selected.id && !selected.localPath) {
-        const {feedback} = await request('getDay', {studentId: scope.studentId, date: scope.date, section: 'feedback'}, {feedbackPhotosOnly: true})
-        if (!this.isCurrent(scope)) return
+      if (!upload && media.some(item => item.id && !item.localPath)) {
+        const latest = new Map((await freshMedia()).map(item => [item.id, item]))
+        if (!isCurrent()) return
         const draftKey = this.draftKey(scope)
         const draft = this._drafts.get(draftKey)
         if (!draft) return
-        const refreshed = new Map(savedMedia(feedback).map(item => [item.id, item]))
-        media = draft.media.map((photo) => {
-          const latest = !photo.localPath && refreshed.get(photo.id)
-          return latest ? {...photo, ...latest, key: photo.key, failed: latest.failed === true} : photo
+        media = draft.media.map(item => {
+          const current = !item.localPath && latest.get(item.id)
+          return current ? {...item, ...current, key: item.key, failed: current.failed === true} : item
         })
         const updated = {...draft, media}
         this._drafts.set(draftKey, updated)
         this.showDraft(updated)
-        selected = media.find((photo) => photo.key === key)
       }
-      if (selected?.kind === 'video') {
-        await openHomeworkAttachment(selected, () => this.isCurrent(scope), options => previewDetailMedia(this, options))
-        return
-      }
-      const urls = media.filter(photo => !photo.kind).map((photo) => photo.localPath || photo.url).filter(Boolean)
-      const current = selected?.localPath || selected?.url
-      if (!current) throw new Error('照片暂时无法加载')
-      previewDetailImages(this, {
-        urls, current,
-        fail: () => {
-          if (this.isCurrent(scope)) wx.showToast({title: '照片预览失败，请重试', icon: 'none'})
-        },
-      })
+      const refresh = upload ? undefined : async id => (await freshMedia()).find(item => item.id === id)
+      if (isCurrent()) await openHomeworkGallery(this, media, key, {isCurrent, refresh})
     } catch (error) {
-      if (this.isCurrent(scope)) wx.showToast({title: message(error, '附件加载失败，请重试'), icon: 'none'})
+      if (isCurrent()) wx.showToast({title: message(error, '附件加载失败，请重试'), icon: 'none'})
     } finally {
-      this._previewingPhoto = false
+      this._openingMediaPreview = false
     }
   },
 

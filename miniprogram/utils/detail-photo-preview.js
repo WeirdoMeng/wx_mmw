@@ -1,12 +1,16 @@
-function previewDetail(page, method, { fail, ...options }) {
+function rememberDetailPreview(page) {
   const app = getApp()
   const preview = { auth: app.getRequestAuth(), scope: app.getRequestScope() }
   page._detailPhotoPreview = preview
-  const clear = () => {
+  return () => {
     if (page._detailPhotoPreview === preview) page._detailPhotoPreview = null
   }
+}
+
+function previewDetailImages(page, { fail, ...options }) {
+  const clear = rememberDetailPreview(page)
   try {
-    wx[method]({
+    wx.previewImage({
       ...options,
       fail(error) {
         clear()
@@ -29,12 +33,4 @@ function consumeDetailPreviewReturn(page) {
     && preview.scope.id === scope.id && preview.scope.revision === scope.revision
 }
 
-function previewDetailImages(page, options) {
-  return previewDetail(page, 'previewImage', options)
-}
-
-function previewDetailMedia(page, options) {
-  return new Promise((resolve, reject) => previewDetail(page, 'previewMedia', {...options, success: resolve, fail: reject}))
-}
-
-module.exports = { previewDetailImages, previewDetailMedia, consumeDetailPreviewReturn }
+module.exports = { previewDetailImages, rememberDetailPreview, consumeDetailPreviewReturn }

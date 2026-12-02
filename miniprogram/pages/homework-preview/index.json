@@ -1,0 +1,8 @@
+{
+  "navigationStyle": "custom",
+  "navigationBarTitleText": "作业附件",
+  "navigationBarTextStyle": "white",
+  "navigationBarBackgroundColor": "#101512",
+  "backgroundColor": "#101512",
+  "disableScroll": true
+}

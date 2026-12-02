@@ -353,11 +353,14 @@ function uploadHomeworkAttachment({localPath, kind, name}) {
   }, currentScope())
 }
 
-async function downloadHomeworkAttachment(url) {
+async function downloadHomeworkAttachment(url, {onTask} = {}) {
   if (typeof url !== 'string' || !url.startsWith(apiOrigin() + '/api/v1/media/')) {
     throw new ServiceError('ATTACHMENT_UNAVAILABLE', '附件已失效，请重新打开作业记录。')
   }
-  const result = await call('downloadFile', {url, timeout: 120_000})
+  const result = await new Promise((resolve, reject) => {
+    const task = wx.downloadFile({url, timeout: 120_000, success: resolve, fail: reject})
+    onTask?.(task)
+  })
   if (result.statusCode !== 200 || !result.tempFilePath) {
     throw new ServiceError('ATTACHMENT_DOWNLOAD', '附件下载失败，请重试。')
   }
